@@ -1,0 +1,311 @@
+--- a/index.html
++++ b/index.html
+@@ -2287,6 +2287,308 @@
+   return fig("Reading permissions",svg(640,184,s,"chmod permission bits"),""); };
+ })();
+ 
++/* ---------- CS2601 visuals ---------- */
++(()=>{ const {svg,t,box,ar,ln,circ,fig,steps}=V; const P="cs2601|";
++const actor=(x,y,name,k)=>`<circle cx="${x}" cy="${y}" r="9" class="bx ${k||""}"/><line x1="${x}" y1="${y+9}" x2="${x}" y2="${y+34}" class="ln" style="stroke:var(--ink)"/><line x1="${x-14}" y1="${y+18}" x2="${x+14}" y2="${y+18}" class="ln" style="stroke:var(--ink)"/><line x1="${x}" y1="${y+34}" x2="${x-11}" y2="${y+52}" class="ln" style="stroke:var(--ink)"/><line x1="${x}" y1="${y+34}" x2="${x+11}" y2="${y+52}" class="ln" style="stroke:var(--ink)"/>`+t(x,y+66,name,{size:12,w:600});
++const uc=(x,y,w,l,k)=>`<ellipse cx="${x}" cy="${y}" rx="${w/2}" ry="20" class="bx ${k||"hl"}"/>`+t(x,y,l,{size:12,w:600});
++const dash=(x1,y1,x2,y2,l,o={})=>ar(x1,y1,x2,y2,{dash:true,l,size:11.5,dy:o.dy??-10,dx:o.dx||0,k:o.k||""});
++const tri=(x,y,dir)=>{ // hollow triangle pointing up (dir="up") at (x,y) tip
++  return dir==="left"?`<polygon points="${x},${y} ${x+12},${y-7} ${x+12},${y+7}" class="bx plain" style="stroke:var(--ink)"/>`:`<polygon points="${x},${y} ${x-7},${y+12} ${x+7},${y+12}" class="bx plain" style="stroke:var(--ink)"/>`; };
++const cls=(x,y,w,name,attrs,ops,o={})=>{ const lh=16, h1=o.stereo?36:24, h2=Math.max(1,attrs.length)*lh+6, h3=Math.max(1,ops.length)*lh+6;
++  let s=`<rect x="${x}" y="${y}" width="${w}" height="${h1+h2+h3}" rx="3" class="bx ${o.k||"plain"}" style="stroke:var(--ink)"/>`;
++  if(o.stereo) s+=t(x+w/2,y+11,o.stereo,{size:11,c:"m"});
++  s+=`<text x="${x+w/2}" y="${y+h1-11}" text-anchor="middle" dominant-baseline="central" font-weight="700" ${o.italic?'font-style="italic"':""}>${V.e(name)}</text>`;
++  s+=ln(x,y+h1,x+w,y+h1)+ln(x,y+h1+h2,x+w,y+h1+h2);
++  attrs.forEach((a,i)=>{ s+=`<text x="${x+8}" y="${y+h1+13+i*lh}" dominant-baseline="central" style="font-size:12px${a.u?";text-decoration:underline":""}">${V.e(a.t||a)}</text>`; });
++  ops.forEach((a,i)=>{ s+=`<text x="${x+8}" y="${y+h1+h2+13+i*lh}" dominant-baseline="central" style="font-size:12px${a.u?";text-decoration:underline":""}">${V.e(a.t||a)}</text>`; });
++  return s; };
++
++/* W1 s1: a use case diagram */
++LVIS[P+"101|0"]=()=>{ let s="";
++  s+=`<rect x="170" y="14" width="300" height="230" rx="6" class="bx plain" style="stroke:var(--ink)"/>`+t(320,32,"LocalBank Pro (the system)",{w:700,size:12.5});
++  s+=uc(320,76,170,"Check Balance")+uc(320,134,170,"Transfer Money")+uc(320,192,170,"Log in");
++  s+=actor(70,90,"Customer")+actor(570,110,"External Bank\nServer");
++  s+=ln(84,108,235,76)+ln(84,112,235,134)+ln(84,116,235,192)+ln(556,128,405,134);
++  s+=t(70,200,"primary: starts\nuse cases",{size:11.5,c:"acc",w:600})+t(570,212,"secondary: the system\ncalls it",{size:11.5,c:"m",w:600});
++  return fig("Reading a use case diagram",svg(640,256,s,"Use case diagram"),"Box = the system. <b>Stick figures outside</b> = actors (who). <b>Ovals inside</b> = use cases (what they can do, found from verbs). Solid lines = associations."); };
++
++/* W1 s3: include vs extend */
++LVIS[P+"101|2"]=()=>{ let s="";
++  s+=uc(150,60,170,"Transfer Money")+uc(150,170,170,"Log in");
++  s+=dash(150,80,150,150,"«include»",{dx:44,dy:0,k:"ac"});
++  s+=t(150,222,"ALWAYS needed: the arrow points\nAWAY from the base use case",{size:12,w:600,c:"acc"});
++  s+=ln(320,10,320,250,{dash:true});
++  s+=uc(490,60,190,"Check Balance")+uc(490,170,190,"Generate Report");
++  s+=dash(490,150,490,80,"«extend»",{dx:40,dy:0,k:"ac"});
++  s+=t(490,222,"OPTIONAL: the arrow points\nHOME to the base use case",{size:12,w:600,c:"acc"});
++  return fig("«include» points away, «extend» points home",svg(640,252,s,"Include and extend"),"Both are <b>dashed arrows</b>. Extension points go only with «extend», and an included use case normally doesn't run on its own."); };
++
++/* W1 s4: actor generalisation */
++LVIS[P+"101|3"]=()=>{ let s="";
++  s+=actor(90,20,"Person")+actor(90,170,"Student","hl");
++  s+=ln(90,161,90,108)+tri(90,96);
++  s+=uc(380,52,170,"Borrow Book")+ln(104,40,295,52);
++  s+=ar(104,192,300,70,{dash:true,k:"good",l:"inherited: Student can\nBorrow Book too",dy:30,dx:40,size:11.5});
++  s+=t(20,268,"hollow triangle sits on the PARENT",{a:"start",size:12,w:600,c:"acc"});
++  return fig("Actor generalisation",svg(640,282,s,"Actor generalisation"),"The child inherits <b>all</b> the parent's associations, never the other way round. Actor inheritance IS examined; use case inheritance is NOT."); };
++
++/* W2 s1: class box and object */
++LVIS[P+"102|0"]=()=>{ let s="";
++  s+=cls(30,20,250,"Account",["- balance: double","- pin: String = \"0000\" {readOnly}",{t:"- count: int",u:1},"/ age: int"],["+ deposit(amount: double)","# audit()",{t:"+ getCount(): int",u:1}]);
++  s+=t(150,214,"name · attributes · operations",{size:12,c:"m"});
++  s+=`<rect x="380" y="40" width="210" height="80" rx="3" class="bx plain" style="stroke:var(--ink)"/>`+`<text x="485" y="58" text-anchor="middle" font-weight="700" style="text-decoration:underline">acc1 : Account</text>`+ln(380,70,590,70)+t(390,90,"balance = 250.0",{a:"start",size:12})+t(390,108,"pin = \"0000\"",{a:"start",size:12});
++  s+=t(485,140,"an OBJECT: underlined name,\nits own values",{size:12,w:600,c:"acc"});
++  s+=box(380,170,210,56,"+ public  - private  # protected\n~ package   underlined = static\n/ derived",{k:"hl",size:11.5,lh:15});
++  return fig("Classes and objects",svg(640,236,s,"UML class and object"),""); };
++
++/* W2 s2: reading multiplicity */
++LVIS[P+"102|1"]=()=>{ let s="";
++  s+=box(40,50,140,44,"Order",{k:"plain"})+box(460,50,140,44,"Customer",{k:"plain"})+ln(180,72,460,72);
++  s+=t(196,60,"*",{size:16,w:700,c:"acc"})+t(444,60,"1",{size:16,w:700,c:"acc"});
++  s+=ar(110,104,520,104,{k:"ac",l:"",dy:0})+t(320,124,"each ORDER has exactly 1 Customer (read the number next to Customer)",{size:12})+ar(520,150,110,150,{k:"hl2"})+t(320,170,"each CUSTOMER has any number of Orders (read the * next to Order)",{size:12});
++  s+=box(40,196,560,40,"1 exactly one · 0..1 zero or one · * any number · 1..* at least one",{k:"hl",size:12.5});
++  return fig("Read multiplicity both ways",svg(640,246,s,"Multiplicity"),"The number next to a class says how many of <b>that</b> class link to <b>one</b> object at the other end."); };
++
++/* W2 s3: association class */
++LVIS[P+"102|2"]=()=>{ let s="";
++  s+=box(40,40,140,44,"Company",{k:"plain"})+box(460,40,140,44,"Person",{k:"plain"})+ln(180,62,460,62)+t(196,50,"*",{size:15,w:700,c:"acc"})+t(444,50,"*",{size:15,w:700,c:"acc"});
++  s+=ln(320,62,320,120,{dash:true})+cls(250,120,140,"Contract",["salary"],[" "],{k:"hl"});
++  s+=t(320,222,"data that belongs to the RELATIONSHIP, not to either class",{size:12,w:600,c:"acc"});
++  return fig("An association class",svg(640,236,s,"Association class"),"Mainly for many-to-many. By default there's <b>one</b> association-class object per pair, so one tenant can't hold two leases for the same flat."); };
++
++/* W2 s4: aggregation vs composition */
++LVIS[P+"102|3"]=()=>{ const dia=(x,y,filled)=>`<polygon points="${x},${y} ${x+12},${y-7} ${x+24},${y} ${x+12},${y+7}" class="bx ${filled?"":"plain"}" style="${filled?"fill:var(--ink);":""}stroke:var(--ink)"/>`;
++  let s="";
++  s+=box(30,30,110,44,"Car",{k:"plain"})+dia(140,52,0)+ln(164,52,320,52)+box(320,30,110,44,"Tire",{k:"plain"})+t(176,40,"0..1",{size:12,w:700,c:"acc"})+t(304,40,"4",{size:12,w:700,c:"acc"});
++  s+=box(450,24,180,56,"◇ shared aggregation:\nthe tire can exist alone",{k:"hl",size:12,lh:16});
++  s+=box(30,130,110,44,"House",{k:"plain"})+dia(140,152,1)+ln(164,152,320,152)+box(320,130,110,44,"Room",{k:"plain"})+t(176,140,"1",{size:12,w:700,c:"acc"})+t(304,140,"*",{size:12,w:700,c:"acc"});
++  s+=box(450,124,180,56,"◆ composition: the room\ndies with the house",{k:"bad",size:12,lh:16});
++  s+=t(320,214,"The diamond always sits at the WHOLE",{size:12.5,w:700,c:"acc"});
++  return fig("Aggregation vs composition",svg(640,228,s,"Aggregation and composition"),"Two-question test: does the part <b>die</b> with the whole (◆) or not (◇)? Can one part belong to <b>several</b> wholes at once? (Only with ◇.)"); };
++
++/* W2 s5: generalisation and interface */
++LVIS[P+"102|4"]=()=>{ let s="";
++  s+=cls(80,14,150,"Animal",["- name"],["+ speak()"],{italic:1,stereo:"{abstract}"});
++  s+=cls(20,170,110,"Dog",[" "],["+ speak()"])+cls(180,170,110,"Cat",[" "],["+ speak()"]);
++  s+=ln(75,170,75,148)+ln(235,170,235,148)+ln(75,148,235,148)+ln(155,148,155,116)+tri(155,104);
++  s+=cls(420,14,170,"Payable",[" "],["+ pay(amount)"],{stereo:"«interface»"});
++  s+=cls(430,170,150,"CardPayment",[" "],["+ pay(amount)"]);
++  s+=`<line x1="505" y1="170" x2="505" y2="116" class="ln" stroke-dasharray="5 4"/>`+tri(505,104);
++  s+=t(155,270,"is-a: solid line + hollow triangle",{size:12,w:600,c:"acc"})+t(505,270,"implements: DASHED line + hollow triangle",{size:12,w:600,c:"acc"});
++  return fig("Generalisation and interfaces",svg(640,282,s,"Generalisation and interface realisation"),"An abstract class (italics or {abstract}) has no direct objects. A class <b>not</b> marked abstract can have them. Subclasses inherit attributes, operations and associations."); };
++
++/* W3 s1: lifelines */
++LVIS[P+"103|0"]=()=>{ let s=""; const L=[[110,":Customer"],[320,"atm:ATM"],[530,":Bank"]];
++  L.forEach(([x,n])=>{ s+=box(x-60,10,120,32,n,{k:"plain",r:3}); s+=`<line x1="${x}" y1="42" x2="${x}" y2="250" class="ln" stroke-dasharray="5 4"/>`; });
++  s+=`<rect x="314" y="66" width="12" height="130" class="bx ac"/>`+`<rect x="524" y="96" width="12" height="60" class="bx ac"/>`;
++  s+=ar(110,70,314,70,{l:"insertCard()",dy:-8,size:12})+ar(326,100,524,100,{l:"verify(pin)",dy:-8,size:12})+ar(524,150,326,150,{dash:true,l:"ok",dy:-8,size:12})+ar(314,190,110,190,{dash:true,l:"menu",dy:-8,size:12});
++  s+=ar(600,60,600,240,{k:"ac"})+t(612,150,"time",{a:"start",size:12,c:"acc",w:700});
++  return fig("A sequence diagram",svg(640,258,s,"Sequence diagram lifelines"),"Participants across the top (left-to-right order means nothing), <b>dashed lifelines</b> down, <b>activation bars</b> while busy. Time flows strictly downward."); };
++
++/* W3 s2: kinds of message */
++LVIS[P+"103|1"]=()=>{ let s=""; const row=(y,lab)=>t(20,y,lab,{a:"start",size:12.5,w:600});
++  const xa=250,xb=560; s+=ln(xa,8,xa,282,{dash:true})+ln(xb,8,xb,282,{dash:true});
++  s+=row(30,"Synchronous (caller waits)")+`<line x1="${xa}" y1="30" x2="${xb-10}" y2="30" class="ln" style="stroke:var(--ink)"/><polygon points="${xb},30 ${xb-11},24 ${xb-11},36" style="fill:var(--ink)"/>`;
++  s+=row(70,"Asynchronous (carries on)")+`<line x1="${xa}" y1="70" x2="${xb}" y2="70" class="ln" style="stroke:var(--ink)"/><polyline points="${xb-11},64 ${xb},70 ${xb-11},76" class="ln" style="stroke:var(--ink)"/>`;
++  s+=row(110,"Return")+`<line x1="${xb}" y1="110" x2="${xa}" y2="110" class="ln" stroke-dasharray="6 4" style="stroke:var(--ink)"/><polyline points="${xa+11},104 ${xa},110 ${xa+11},116" class="ln" style="stroke:var(--ink)"/>`;
++  s+=row(150,"Create «new»")+`<line x1="${xa}" y1="150" x2="${xb-62}" y2="150" class="ln" stroke-dasharray="6 4" style="stroke:var(--ink)"/><polyline points="${xb-73},144 ${xb-62},150 ${xb-73},156" class="ln" style="stroke:var(--ink)"/>`+box(xb-60,136,120,28,":Receipt",{k:"plain",r:3,size:12});
++  s+=row(190,"Destroy")+t(xb,190,"✕",{size:24,w:700,c:"badt"});
++  s+=row(230,"Found (sender unknown)")+`<circle cx="${xa-40}" cy="230" r="6" style="fill:var(--ink)"/><line x1="${xa-34}" y1="230" x2="${xa}" y2="230" class="ln" style="stroke:var(--ink)"/><polygon points="${xa},230 ${xa-11},224 ${xa-11},236" style="fill:var(--ink)"/>`;
++  s+=row(266,"Lost (receiver unknown)")+`<line x1="${xb}" y1="266" x2="${xb+40}" y2="266" class="ln" style="stroke:var(--ink)"/><circle cx="${xb+46}" cy="266" r="6" style="fill:var(--ink)"/>`;
++  return fig("Message arrows",svg(640,290,s,"Sequence diagram message kinds"),"Exam trap: a <b>dashed line is a RETURN</b>, not an asynchronous message. Asynchronous = <b>open</b> arrowhead; synchronous = <b>filled</b>."); };
++
++/* W3 s3: ordering, from the lecture example */
++LVIS[P+"103|2"]=()=>{ let s=""; const X={A:70,B:190,C:310,D:430,E:550};
++  Object.entries(X).forEach(([n,x])=>{ s+=box(x-30,8,60,28,n,{k:"plain",r:3}); s+=`<line x1="${x}" y1="36" x2="${x}" y2="300" class="ln" stroke-dasharray="5 4"/>`; });
++  const M=[["a","A","B"],["b","C","A"],["c","D","E"],["d","B","D"],["e","C","A"],["f","B","C"],["g","C","D"],["h","D","E"]];
++  M.forEach(([m,f,to],i)=>{ const y=56+i*31, mid=(X[f]+X[to])/2, onLine=Object.values(X).includes(mid); s+=ar(X[f],y,X[to],y,{k:"ac",l:m,dy:-9,dx:onLine?26:0,size:13}); });
++  return fig("Which traces are valid?",svg(640,306,s,"Sequence diagram with eight messages"),"Go down each lifeline and list its order. <b>D</b> sees c, d, g, h, so it needs <b>c before d</b> and <b>g before h</b>. So <b>a b c e d f g h ✓</b> (swapping d and e breaks nothing), but <b>a b d c e f g h ✗</b> and <b>a b c d e f h g ✗</b>."); };
++
++/* W3 s4: alt and loop frames */
++LVIS[P+"103|3"]=()=>{ let s="";
++  const frame=(x,y,w,h,op)=>{ const tw=op.length*7.5+14; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="bx plain" style="fill:none;stroke:var(--ink)"/><path d="M${x} ${y+20} h${tw} l8 -8 v-12" class="ln" style="stroke:var(--ink)"/>`+t(x+6,y+10,op,{a:"start",size:12,w:700}); };
++  s+=frame(20,14,290,190,"alt")+t(30,48,"[balance ≥ amount]",{a:"start",size:12,c:"acc",w:600})+ar(40,80,290,80,{l:"transfer()",dy:-8,size:12})+`<line x1="20" y1="104" x2="310" y2="104" class="ln" stroke-dasharray="6 4"/>`+t(30,124,"[else]",{a:"start",size:12,c:"acc",w:600})+ar(40,160,290,160,{l:"showError()",dy:-8,size:12})+t(165,190,"exactly ONE operand runs",{size:12,w:600});
++  s+=frame(340,14,280,190,"loop(2,2)")+ar(360,66,600,66,{l:"a",dy:-8})+ar(360,110,600,110,{l:"b",dy:-8})+t(480,150,"runs exactly twice:",{size:12})+t(480,170,"a → b → a → b",{size:13,w:700,c:"acc"});
++  s+=ar(360,230,600,230,{l:"c (after the loop)",dy:-8,size:12})+t(480,256,"whole trace: a b a b c",{size:12.5,w:700});
++  return fig("Combined fragments",svg(640,268,s,"alt and loop fragments"),"<b>opt</b> = if with no else. <b>loop</b> with no numbers = loop(0,*), so it can run zero times. <b>break</b>: if its guard is true, it runs and the rest of the surrounding fragment is skipped."); };
++
++/* W3 s5: strict, par, critical */
++LVIS[P+"103|4"]=()=>{ let s=""; const col=(x,title,ex,res,k)=>box(x,10,196,34,title,{k:"ac"})+box(x,52,196,70,ex,{k:"plain",size:12,lh:17,w:500})+box(x,130,196,70,res,{k:k||"hl",size:12,lh:17});
++  s+=col(10,"strict","{ a(A→B) }\n{ b(C→D), c(C→D) }","ONLY a → b → c\n(strictly top to bottom)");
++  s+=col(222,"par","{ a } { b } { c }","ANY order of a, b, c\n(each operand keeps its\nown order)");
++  s+=col(434,"critical","critical { a, b }\nthen c elsewhere","a → b → c  or  c → a → b\n(nothing gets inside a, b)");
++  s+=t(320,224,"seq (the default): same-lifeline order kept, different lifelines can interleave",{size:12,c:"m"});
++  return fig("strict · par · critical",svg(640,236,s,"strict par and critical fragments"),""); };
++
++/* W4 s1: state anatomy */
++LVIS[P+"104|0"]=()=>{ let s="";
++  s+=`<rect x="30" y="40" width="200" height="120" rx="16" class="bx plain" style="stroke:var(--ink)"/>`+t(130,60,"S1",{w:700})+ln(30,74,230,74)+t(44,96,"entry / A1",{a:"start",size:12.5})+t(44,118,"do / A2",{a:"start",size:12.5})+t(44,140,"exit / A3",{a:"start",size:12.5});
++  s+=`<rect x="440" y="60" width="160" height="80" rx="16" class="bx plain" style="stroke:var(--ink)"/>`+t(520,100,"S2",{w:700});
++  s+=ar(230,100,440,100,{k:"ac"})+t(335,84,"e1 [x > 0] / x++",{w:700,size:13.5,c:"acc"});
++  s+=t(268,128,"event",{size:11.5,c:"m"})+t(333,128,"guard",{size:11.5,c:"m"})+t(392,128,"effect",{size:11.5,c:"m"});
++  s+=t(130,186,"entry: once, on entering\ndo: while in the state\nexit: once, on leaving",{size:12,lh:16});
++  s+=t(470,186,"guard false → nothing happens,\nthe event is thrown away",{size:12,lh:16,c:"badt"});
++  return fig("Reading a state and a transition",svg(640,222,s,"State machine anatomy"),""); };
++
++/* W4 s2: order of execution, step by step */
++LVIS[P+"104|1"]=()=>{ const steps_=[["S1 becomes active: entry/x=4","4","s1"],["e occurs; guard x==4 is TRUE","4","t"],["leave S1: exit/x++","5","s1x"],["transition effect: x=x*2","10","t"],["enter S2: entry/x++","11","s2"]];
++  const fr=(k)=>{ let s="";
++      s+=`<rect x="20" y="30" width="180" height="96" rx="16" class="bx ${k===0||k===2?"ac":"plain"}" style="stroke:var(--ink)"/>`+t(110,48,"S1",{w:700,c:k===0||k===2?"onac":""})+t(34,76,"entry / x = 4",{a:"start",size:12.5,c:k===0||k===2?"onac":""})+t(34,100,"exit / x++",{a:"start",size:12.5,c:k===0||k===2?"onac":""});
++      s+=`<rect x="420" y="30" width="180" height="96" rx="16" class="bx ${k===4?"ac":"plain"}" style="stroke:var(--ink)"/>`+t(510,48,"S2",{w:700,c:k===4?"onac":""})+t(434,88,"entry / x++",{a:"start",size:12.5,c:k===4?"onac":""});
++      s+=ar(200,78,420,78,{k:k===1||k===3?"ac":""})+t(310,62,"e [x == 4] / x = x * 2",{w:700,size:13,c:k===1||k===3?"acc":""});
++      s+=box(20,150,420,40,(k+1)+". "+steps_[k][0],{k:"hl",size:13});
++      s+=box(460,150,140,40,"x = "+steps_[k][1],{k:"good",size:16,w:700});
++      return svg(620,200,s,"State machine trace"); };
++  return steps("EXIT → EFFECT → ENTRY",[0,1,2,3,4].map(k=>({svg:fr(k),cap:["Start: S1 is entered, so its entry runs: x = 4.","Event e arrives and the guard x == 4 is checked: true, so the transition fires.","<b>First</b> the old state's <b>exit</b> runs: x++ → 5.","<b>Then</b> the transition's <b>effect</b>: x = x * 2 → 10.","<b>Last</b> the new state's <b>entry</b>: x++ → <b>11</b>. Most marks are lost by running entry before exit, or forgetting an exit."][k]}))); };
++
++/* W4 s3: internal vs self transition */
++LVIS[P+"104|2"]=()=>{ let s="";
++  s+=`<rect x="30" y="30" width="230" height="110" rx="16" class="bx plain" style="stroke:var(--ink)"/>`+t(145,48,"S1",{w:700})+ln(30,62,260,62)+t(44,82,"entry / A1",{a:"start",size:12.5})+t(44,104,"e1 / A3   ← internal",{a:"start",size:12.5,w:700,c:"acc"})+t(44,126,"exit / A2",{a:"start",size:12.5});
++  s+=box(30,156,230,40,"e1 runs: A3 only",{k:"good",size:13});
++  s+=`<rect x="380" y="50" width="230" height="90" rx="16" class="bx plain" style="stroke:var(--ink)"/>`+t(495,68,"S1",{w:700})+ln(380,82,610,82)+t(394,104,"entry / A1",{a:"start",size:12.5})+t(394,126,"exit / A2",{a:"start",size:12.5});
++  s+=`<path d="M560 50 C 560 10, 620 10, 610 70" class="ln ac"/><polygon points="610,72 604,60 616,62" class="hd ac"/>`+t(552,22,"e1 / A3",{a:"end",size:12.5,w:700,c:"acc"});
++  s+=box(380,156,230,40,"e1 runs: A2 (exit) → A3 → A1 (entry)",{k:"bad",size:12.5});
++  s+=t(145,220,"written INSIDE: never leaves",{size:12,w:600})+t(495,220,"arrow back to itself: leaves and re-enters",{size:12,w:600});
++  return fig("Internal transition vs self-transition",svg(640,234,s,"Internal vs self transition"),""); };
++
++/* W4 s4: initial, final, terminate */
++LVIS[P+"104|3"]=()=>{ let s="";
++  s+=`<circle cx="100" cy="60" r="14" style="fill:var(--ink)"/>`+t(100,104,"Initial\npseudostate: pass\nstraight through",{size:12,lh:16});
++  s+=`<circle cx="320" cy="60" r="16" class="bx plain" style="stroke:var(--ink);stroke-width:2"/><circle cx="320" cy="60" r="9" style="fill:var(--ink)"/>`+t(320,104,"Final state\na REAL state: can\nstay there forever",{size:12,lh:16,c:"acc",w:600});
++  s+=t(540,60,"✕",{size:34,w:700})+t(540,104,"Terminate\npseudostate: the object\nis destroyed",{size:12,lh:16});
++  s+=box(60,160,520,40,"Trap: \"the final state is a pseudostate\" is FALSE",{k:"bad",size:13});
++  return fig("Start and end nodes",svg(640,212,s,"Initial final and terminate"),"Decision, fork and join nodes were marked <b>Not in Exam</b>."); };
++
++/* W5: SOLID */
++LVIS[P+"105|1"]=()=>{ let s="";
++  s+=box(20,30,200,150,"BankingController\n\n1. database\n2. business rule\n3. UI output",{k:"bad",size:12.5,lh:18});
++  s+=t(120,200,"3 reasons to change ✗",{w:700,c:"badt",size:12.5});
++  s+=ar(232,105,282,105,{k:"ac"});
++  s+=box(300,30,150,44,"BankingController\nonly routes",{k:"good",size:12});
++  s+=box(466,10,170,40,"TransferService",{k:"ac",size:12})+box(466,60,170,40,"AuthenticationService",{k:"ac",size:11.5})+box(466,110,170,40,"PortfolioReportGenerator",{k:"ac",size:11})+box(466,160,170,40,"AccountManagement\nService",{k:"ac",size:11,lh:13});
++  [30,80,130,180].forEach(y=>{ s+=ar(450,52,466,y,{}); });
++  s+=t(375,120,"one job each:\none reason\nto change",{size:12,w:600,c:"acc"});
++  return fig("Single Responsibility",svg(640,212,s,"SRP before and after"),""); };
++LVIS[P+"105|2"]=()=>{ let s="";
++  s+=cls(230,10,180,"Account",["- balance"],["+ calculateInterest()"],{italic:1});
++  const subs=[["SavingsAccount","× 0.05"],["CurrentAccount","× 0.01"],["InvestmentAccount","× 0.08"],["EcoAccount (NEW)","× 0.03"]];
++  subs.forEach(([n,r],i)=>{ const x=10+i*158; s+=box(x,170,148,52,n+"\noverrides: "+r,{k:i===3?"good":"plain",size:11.5,lh:16}); s+=ln(x+74,170,x+74,150); });
++  s+=ln(84,150,560,150)+ln(320,150,320,106)+tri(320,94);
++  s+=t(320,246,"Add a new account type by ADDING a class: no edits to tested code",{size:12.5,w:700,c:"acc"});
++  return fig("Open/Closed",svg(640,258,s,"OCP with polymorphism"),"Instead of a growing if/else on account type, each subclass overrides calculateInterest()."); };
++LVIS[P+"105|3"]=()=>{ let s="";
++  s+=t(150,14,"✗ breaks Liskov",{w:700,c:"badt"});
++  s+=box(70,28,160,44,"Account\nwithdraw()",{k:"plain",size:12});
++  s+=box(40,130,220,52,"FixedTermDeposit\nwithdraw() → throws!",{k:"bad",size:12});
++  s+=ln(150,130,150,84)+tri(150,72);
++  s+=ln(320,10,320,196,{dash:true});
++  s+=t(480,14,"✓ fixed hierarchy",{w:700,c:"acc"});
++  s+=box(410,28,140,44,"Account\ngetBalance()",{k:"plain",size:12});
++  s+=box(340,130,140,52,"Withdrawable\nAccount\n+ withdraw()",{k:"good",size:11.5,lh:15})+box(500,130,130,52,"FixedTerm\nDeposit\n(no withdraw)",{k:"good",size:11.5,lh:15});
++  s+=ln(410,130,410,108)+ln(565,130,565,108)+ln(410,108,565,108)+ln(480,108,480,84)+tri(480,72);
++  s+=t(320,222,"A child must work anywhere the parent is expected: if the parent promises it, the child can't refuse",{size:12,c:"m"});
++  return fig("Liskov Substitution",svg(640,236,s,"LSP"),""); };
++LVIS[P+"105|4"]=()=>{ let s="";
++  s+=box(20,20,230,110,"«interface» BankingOperations\ndeposit() · withdraw()\nprocessInternationalWire()\napplyForMortgage()",{k:"bad",size:12,lh:18});
++  s+=box(60,170,150,40,"AtmTerminal",{k:"plain"})+ar(135,170,135,132,{dash:true})+t(135,230,"forced to implement\nmortgages ✗",{size:11.5,c:"badt",w:600});
++  s+=ar(262,75,330,75,{k:"ac"});
++  s+=box(340,20,140,64,"«interface»\nBasicTransactions\ndeposit · withdraw",{k:"good",size:11.5,lh:15})+box(490,20,140,64,"«interface»\nMortgageServices\napplyForMortgage",{k:"good",size:11.5,lh:15});
++  s+=box(335,170,150,40,"AtmTerminal",{k:"plain"})+ar(410,170,410,86,{dash:true})+t(410,230,"only what it needs ✓",{size:11.5,c:"acc",w:600});
++  return fig("Interface Segregation",svg(640,248,s,"ISP"),""); };
++LVIS[P+"105|5"]=()=>{ let s="";
++  s+=t(150,14,"✗ before",{w:700,c:"badt"})+box(70,34,160,44,"TransferService",{k:"ac"})+box(70,150,160,44,"SqlDatabase",{k:"plain"})+ar(150,78,150,150,{k:"bad",l:"new SqlDatabase()",dx:62,dy:0,size:12});
++  s+=t(150,220,"high level glued to a detail:\ncan't test without a live server",{size:12,c:"badt"});
++  s+=ln(320,10,320,250,{dash:true});
++  s+=t(480,14,"✓ after",{w:700,c:"acc"})+box(400,34,160,44,"TransferService",{k:"ac"})+box(380,112,200,44,"«interface» CustomerDataStore",{k:"hl",size:12})+box(400,190,160,44,"FileRepository",{k:"plain"});
++  s+=ar(480,78,480,112,{k:"good",l:"depends on",dx:44,dy:0,size:11.5})+ar(480,190,480,158,{k:"good",dash:true,l:"implements",dx:44,dy:0,size:11.5});
++  return fig("Dependency Inversion",svg(640,256,s,"DIP before and after"),"Both sides depend on the <b>abstraction</b>. Main.java (the composition root) picks the concrete class and passes it in through the constructor."); };
++
++/* W7: factory and strategy */
++LVIS[P+"107|1"]=()=>{ let s="";
++  s+=t(150,14,"✗ everyone calls new",{w:700,c:"badt"});
++  ["Computer","FileManager","BackupService"].forEach((n,i)=>{ s+=box(10,34+i*56,120,40,n,{k:"plain",size:12}); s+=ar(130,54+i*56,190,120,{k:"bad"}); });
++  s+=box(190,98,110,44,"new HardDisk\nDrive()",{k:"bad",size:12});
++  s+=ln(320,10,320,210,{dash:true});
++  s+=t(480,14,"✓ factory",{w:700,c:"acc"});
++  ["Computer","FileManager","BackupService"].forEach((n,i)=>{ s+=box(340,34+i*56,110,40,n,{k:"plain",size:11.5}); s+=ar(450,54+i*56,490,90,{k:"good"}); });
++  s+=box(490,66,140,48,"«interface»\nStorageDrive",{k:"hl",size:12})+box(490,140,140,48,"DriveFactory\ncreates it",{k:"ac",size:12});
++  s+=ar(560,140,560,116,{});
++  return fig("Why new causes trouble",svg(640,212,s,"Tight coupling vs factory"),"Switching to SSDs now means changing <b>one</b> factory, not every class that used <code>new</code>."); };
++LVIS[P+"107|2"]=()=>{ let s="";
++  s+=t(150,14,"Simple Factory",{w:700})+box(40,34,220,70,"DriveFactory\ncreateDrive(type):\nif \"HDD\" … else if \"SSD\" …",{k:"hl",size:12,lh:17});
++  s+=box(20,150,120,40,"HardDiskDrive",{k:"plain",size:11.5})+box(160,150,120,40,"SolidStateDrive",{k:"plain",size:11.5})+ar(120,104,80,150,{dash:true})+ar(180,104,220,150,{dash:true});
++  s+=t(150,214,"ONE class with if/else:\nadding a type means editing it",{size:12,c:"m"});
++  s+=ln(320,10,320,240,{dash:true});
++  s+=t(480,14,"Factory Method",{w:700})+box(390,34,180,50,"abstract DriveFactory\ncreateDrive()",{k:"ac",size:12,lh:17});
++  s+=box(340,120,130,40,"HDDFactory",{k:"plain",size:12})+box(490,120,130,40,"SSDFactory",{k:"plain",size:12});
++  s+=ln(405,120,405,104)+ln(555,120,555,104)+ln(405,104,555,104)+ln(480,104,480,96)+tri(480,84);
++  s+=box(340,180,130,30,"HardDiskDrive",{size:11})+box(490,180,130,30,"SolidStateDrive",{size:11})+ar(405,160,405,180,{dash:true})+ar(555,160,555,180,{dash:true});
++  s+=t(480,230,"one subclass per product: add one, edit nothing",{size:12,c:"m"});
++  return fig("Simple Factory vs Factory Method",svg(640,244,s,"Simple factory and factory method"),""); };
++LVIS[P+"107|4"]=()=>{ let s="";
++  s+=box(20,70,170,70,"ShoppingCart\n(context)\ncheckout() → strategy.pay()",{k:"ac",size:12,lh:17});
++  s+=box(260,80,170,50,"«interface»\nPaymentStrategy: pay()",{k:"hl",size:12,lh:16});
++  s+=ar(190,105,260,105,{l:"holds one",dy:-10,size:11.5});
++  ["CreditCardPayment","PayPalPayment","CryptoPayment"].forEach((n,i)=>{ s+=box(470,20+i*64,160,44,n,{k:"plain",size:12}); s+=ar(470,42+i*64,432,105,{dash:true}); });
++  s+=t(320,222,"setPaymentStrategy() swaps the behaviour at runtime: no if/else in the cart",{size:12.5,w:600,c:"acc"});
++  return fig("Strategy",svg(640,236,s,"Strategy pattern"),"In the BankingApp: TransferStrategy with Standard (£0), Express (£5) and International (£15)."); };
++
++/* W8: adapter and observer */
++LVIS[P+"108|0"]=()=>{ let s="";
++  s+=box(2,80,128,50,"ComputerAssembler\n(client)",{k:"plain",size:11.5})+box(150,80,110,50,"«interface»\nPartCatalog",{k:"hl",size:12})+box(340,80,130,50,"WarehouseAdapter",{k:"ac",size:12})+box(520,80,118,50,"LegacyWarehouse\n(adaptee)",{k:"plain",size:11.5});
++  s+=ar(130,105,150,105,{})+ar(340,105,262,105,{dash:true,l:"implements",dy:-14,size:11.5})+ar(470,105,520,105,{l:"holds",dy:-14,size:11.5});
++  s+=box(150,160,340,56,"getPrice(\"CPU\") → lookupPriceInCents(101)\n→ 7999 cents ÷ 100.0 → £79.99",{k:"good",size:12.5,lh:18});
++  s+=t(320,40,"like a travel plug adapter: neither side changes",{size:12.5,c:"m"});
++  return fig("Adapter",svg(640,228,s,"Adapter pattern"),"Client → Target → Adapter → Adaptee. The adapter translates each call (names to codes, cents to pounds)."); };
++LVIS[P+"108|3"]=()=>{ const fr=(st)=>{ let s=box(20,80,180,60,"OrderProcessor\n(subject)\nupdateStatus(\""+st+"\")",{k:"ac",size:12,lh:16});
++      const obs=[["EmailService","sends email"],["SmsService","sends SMS"],["LoyaltyService",st==="Delivered"?"adds points ✓":"(only on Delivered)"]];
++      obs.forEach(([n,d],i)=>{ const y=20+i*72; s+=box(430,y,200,54,n+"\n"+d,{k:i===2&&st!=="Delivered"?"plain":"good",size:12,lh:16}); s+=ar(200,110,430,y+27,{k:"ac",l:i===1?"update(orderId, status)":"",dy:-10,size:11.5}); });
++      return svg(640,240,s,"Observer pattern"); };
++  return steps("Observer: one change, many listeners",[{svg:fr("Shipped"),cap:"The subject loops over its subscribers and calls <b>update()</b> on each. It only knows the <b>OrderObserver interface</b>."},{svg:fr("Delivered"),cap:"Each observer decides what to do: LoyaltyService only adds points when the status is \"Delivered\". Add or remove observers without touching the subject (Open/Closed)."}]); };
++LVIS[P+"108|5"]=()=>{ let s="";
++  s+=ar(20,120,620,120,{})+t(620,140,"time",{a:"end",size:12,c:"m"});
++  s+=box(40,40,170,56,"Validator (BEFORE)\ncan BLOCK the transfer",{k:"good",size:12,lh:17})+ar(125,96,125,118,{k:"good"});
++  s+=box(240,104,160,32,"transfer executes",{k:"ac",size:12.5});
++  s+=box(430,40,190,56,"FraudMonitor observer\n(AFTER): can only NOTIFY",{k:"bad",size:12,lh:17})+ar(525,96,525,118,{k:"bad"});
++  s+=t(320,176,"By the time an observer hears about it, the money has already gone",{size:12.5,w:600,c:"acc"});
++  return fig("Notify vs block",svg(640,190,s,"Pre and post transaction checks"),"Shared observers get copied around, so real systems use an <b>event bus / message broker</b> (Kafka, RabbitMQ) instead."); };
++
++/* W9: clean architecture */
++LVIS[P+"109|1"]=()=>{ let s=""; const cx=180,cy=140;
++  [[134,"frameworks & drivers","plain"],[102,"interface adapters","hl"],[70,"use cases","ac"],[38,"entities","good"]].forEach(([r,n,k],i)=>{ s+=`<circle cx="${cx}" cy="${cy}" r="${r}" class="bx ${k}"/>`; });
++  s+=t(cx,cy,"entities",{w:700,size:12})+t(cx,cy-54,"use cases",{w:700,size:12,c:"onac"})+t(cx,cy-86,"interface adapters",{w:700,size:11.5})+t(cx,cy-118,"infrastructure",{w:700,size:11.5});
++  const pk=[["domain/","Account, Customer, UserSession"],["usecases/","TransferService, CustomerDataStore"],["adapters/","BankingController, SmsNotifier"],["infrastructure/","FileRepository, Main"]];
++  pk.forEach(([p,c],i)=>{ s+=box(350,24+i*58,280,48,p+"\n"+c,{k:"plain",size:11.5,lh:16}); });
++  return fig("Clean Architecture: four layers",svg(640,280,s,"Clean architecture layers"),"From inside out: <b>Entities → Use cases → Interface adapters → Frameworks & drivers</b>. The further in, the more stable and general."); };
++LVIS[P+"109|2"]=()=>{ let s="";
++  s+=box(20,40,180,60,"TransferService\n(use cases layer)",{k:"ac",size:12.5})+box(230,40,180,60,"«interface»\nCustomerDataStore\n(also in use cases)",{k:"hl",size:12,lh:15})+box(440,40,180,60,"FileRepository\n(infrastructure)",{k:"plain",size:12.5});
++  s+=ar(200,70,230,70,{k:"good"})+ar(440,70,412,70,{k:"good",dash:true});
++  s+=t(320,124,"SOURCE CODE dependencies: all point INWARD ←",{w:700,size:13,c:"acc"});
++  s+=ar(110,160,530,160,{k:"hl2",l:"at RUNTIME the call goes outward to the database",dy:-10,size:12});
++  s+=box(60,190,520,40,"Check: does a use case import SQL/JSON/HTTP, or call new FileRepository()? Then it breaks the rule.",{k:"plain",size:12});
++  return fig("The dependency rule",svg(640,240,s,"Dependency rule with DIP"),""); };
++
++/* W10: architecture styles */
++LVIS[P+"110|3"]=()=>{ let s="";
++  s+=`<rect x="120" y="10" width="400" height="150" rx="12" class="bx hl"/>`+t(320,28,"ONE deployable unit (one process)",{w:700,size:12.5});
++  ["Authentication","Accounts","Transfers","Notification","Fraud","Network gateway"].forEach((n,i)=>{ s+=box(136+(i%3)*128,44+Math.floor(i/3)*52,118,42,n,{k:"plain",size:11.5}); });
++  s+=`<ellipse cx="320" cy="196" rx="70" ry="18" class="bx ac"/>`+t(320,196,"one data store",{c:"onac",w:600,size:12});
++  s+=ln(320,160,320,178);
++  return fig("Monolith",svg(640,222,s,"Monolith"),"Simple to build, test and deploy, with fast in-process calls. But it scales as one block, one fault can take everything down, and teams get in each other's way."); };
++LVIS[P+"110|4"]=()=>{ let s="";
++  s+=box(4,80,130,50,"TransferService\n(producer)",{k:"ac",size:12});
++  s+=box(260,70,150,70,"broker / event bus",{k:"hl",size:12.5});
++  s+=ar(134,105,260,105,{k:"ac",l:"TransferCompleted",dy:-12,size:11.5});
++  s+=box(470,30,150,44,"SmsNotifier",{k:"plain",size:12})+box(470,90,150,44,"FraudMonitor",{k:"plain",size:12})+box(470,150,150,44,"(add more later)",{k:"plain",size:11.5});
++  [52,112,172].forEach(y=>{ s+=ar(410,105,470,y,{k:"good",dash:y===172}); });
++  s+=t(320,220,"\"Don't call me, I'll react\": the producer doesn't know or wait for listeners",{size:12.5,w:600,c:"acc"});
++  return fig("Event-driven architecture",svg(640,232,s,"Event-driven architecture"),"Fast and loosely coupled, but <b>eventually consistent</b>, and not for decisions needed immediately (like checking the balance before a transfer)."); };
++LVIS[P+"110|5"]=()=>{ let s=""; const sv=[["Transfers","×3 in a surge"],["Accounts",""],["Notification",""],["Fraud",""],["SWIFT gateway",""]];
++  sv.forEach(([n,d],i)=>{ const x=10+i*126; s+=box(x,30,116,50,n+(d?"\n"+d:""),{k:"ac",size:12,lh:16}); s+=ln(x+58,80,x+58,110); s+=`<ellipse cx="${x+58}" cy="124" rx="44" ry="14" class="bx hl"/>`+t(x+58,124,"own DB",{size:11.5,w:600}); });
++  s+=box(140,170,360,36,"talk over the network: API calls or events",{k:"plain",size:12.5});
++  return fig("Microservices",svg(640,216,s,"Microservices"),"Each service is independently deployable, built around one business capability, and <b>owns its own data</b> (private, like private fields). The cost: complexity, eventual consistency, harder debugging."); };
++})();
++
+ /*VIS-END*/
+ function renderLesson(){
+   renderLearnChips();
