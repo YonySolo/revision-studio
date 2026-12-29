@@ -382,6 +382,13 @@ svg.vz .bx.plain{fill:var(--surface)} svg.vz .bx.ac{fill:var(--accent);stroke:va
 svg.vz .bx.good{fill:var(--good-soft);stroke:var(--good)} svg.vz .bx.bad{fill:var(--bad-soft);stroke:var(--bad)}
 svg.vz .ln{stroke:var(--muted);stroke-width:1.6;fill:none} svg.vz .ln.ac{stroke:var(--accent);stroke-width:2} svg.vz .ln.good{stroke:var(--good);stroke-width:2} svg.vz .ln.bad{stroke:var(--bad);stroke-width:2} svg.vz .ln.hl2{stroke:var(--hl);stroke-width:2}
 svg.vz .hd{fill:var(--muted)} svg.vz .hd.ac{fill:var(--accent)} svg.vz .hd.good{fill:var(--good)} svg.vz .hd.bad{fill:var(--bad)} svg.vz .hd.hl2{fill:var(--hl)}
+
+/* notes hidden while answering */
+.nbcover{display:none;border:1px dashed var(--line);border-radius:10px;padding:14px;margin-top:8px;font-size:14px;background:var(--sunk)}
+.answering .writebox textarea,.answering .writebox .wbfoot,.answering .writebox #recallLead,.answering #coverBtn,.answering .writebox .nbnote{display:none!important}
+.answering .nbcover{display:block}
+html.fit .answering .writebox{flex:0 0 auto}
+.alldone{color:var(--good);font-weight:600;font-size:13.5px;margin:6px 0 0}
 </style>
 
 <header class="bar"><div class="wrap">
@@ -2829,7 +2836,7 @@ function renderLesson(){
       <div id="explainOut"></div>
       <div id="qsArea" ${wrote?"":"hidden"}>
       <div class="qhead"><span class="lbl2">Step 3 · Questions on this section (${1+extra.length})</span>
-        <p class="muted" style="font-size:13.5px;margin:2px 0 8px">Answer without looking. ${extra.length?"The first one unlocks the section; the rest come from your "+esc(L.name)+" quiz.":"Get it right to tick off the section."} <button class="linkbtn" id="peekBtn" type="button">Peek at the notes</button></p>
+        <p class="muted" style="font-size:13.5px;margin:2px 0 8px">Answer without looking. ${extra.length?"The first one unlocks the section; the rest come from your "+esc(L.name)+" quiz.":"Get it right to tick off the section."} </p>
       </div>
       <div class="check qcard" data-qi="0"><p class="qtext"><span class="qn">Q1.</span> ${esc(s.c.q)}</p>
         <div class="opts">${s.c.o.map((o,k)=>`<button class="opt" data-c="${k}"><span class="k">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>
@@ -2847,6 +2854,7 @@ function renderLesson(){
         <div class="wbfoot"><label class="paper"><input type="checkbox" id="paperChk" ${S.paper[exKey]?"checked":""}> I wrote it on paper</label>
           <button class="btn" id="wroteBtn" type="button" ${wrote?"hidden":""}>I've written it: show the questions</button><button class="btn ghost sm ai-only" id="recallAI" type="button">Ask Claude to check my notes</button></div>
         <p class="nbnote">Your <b>${esc(M().code)} notebook</b>: one box for the whole module, so everything you've written stays.</p>
+        <div class="nbcover"><b>Your notes are hidden while you answer</b>, so you're answering from memory. They come back as soon as you've answered every question on this section.</div>
         <div id="recallOut"></div></div>
       </div>
       <div class="lnav">
@@ -2890,11 +2898,16 @@ function renderLesson(){
   $("#paperChk").onchange=e=>{ S.paper[exKey]=e.target.checked; save(); };
   $("#wroteBtn").onclick=()=>{ const t=(nbPart(nbGet(),head)??nbGet()).trim();
     if(t.length<15 && !S.paper[exKey]){ $("#recallTxt").focus(); $("#recallLead").innerHTML="<b>Write something first</b> (even 2 or 3 lines), or tick “I wrote it on paper”. Writing it is the step that helps you learn it."; return; }
-    S.wrote[exKey]=true; bump("recall"); save();
+    S.wrote[exKey]=true; bump("recall"); save(); startAnswering();
     $("#secbody").hidden=true; $("#coverBtn").textContent="Show the notes again"; $("#wroteBtn").hidden=true; $("#qsArea").hidden=false;
     document.querySelectorAll(".wsteps li").forEach((li,k)=>li.classList.toggle("on",k===2));
     if(document.documentElement.classList.contains("fit")) document.querySelector(".lp-left").scrollTop=0; else $("#qsArea").scrollIntoView({behavior:"smooth",block:"start"}); };
-  $("#peekBtn").onclick=()=>{ const sb=$("#secbody"); sb.hidden=!sb.hidden; $("#peekBtn").textContent=sb.hidden?"Peek at the notes":"Hide the notes"; $("#coverBtn").textContent=sb.hidden?"Show the notes again":"Cover the notes"; if(!sb.hidden){ if(document.documentElement.classList.contains("fit")) document.querySelector(".lp-left").scrollTop=0; else window.scrollTo({top:$("#secbody").getBoundingClientRect().top+scrollY-140}); } };
+  window.sxCheck=()=>{ const lsp=document.querySelector(".lsplit"); if(!lsp||!lsp.classList.contains("answering")) return;
+    const cards=[...document.querySelectorAll("#qsArea .qcard")]; const all=cards.every((c,j)=>j===0?c.querySelector(".fb.ok"):c.querySelector(".fb"));
+    if(all){ lsp.classList.remove("answering"); $("#secbody").hidden=false; $("#coverBtn").textContent="Cover the notes";
+      const q=document.querySelector("#qsArea .qhead"); if(q && !q.querySelector(".alldone")) q.insertAdjacentHTML("beforeend",`<p class="alldone">✓ All answered: your notes and the section are back. Check anything you got wrong against them.</p>`); } };
+  const startAnswering=()=>{ document.querySelector(".lsplit").classList.add("answering"); $("#secbody").hidden=true; sxCheck(); };
+  if(S.wrote[exKey]) startAnswering();
   extra.forEach((q,j)=>wireMiniQ("sx"+j,q,L.name+": "+L.topic));
   { const cards=[...document.querySelectorAll("#qsArea .qcard")]; let qi=0;
     const show=k=>{ qi=Math.max(0,Math.min(cards.length-1,k)); cards.forEach((c,j)=>c.hidden=j!==qi);
@@ -2909,18 +2922,18 @@ function renderLesson(){
      EXPLAIN()+"\n\nLESSON SECTION ("+M().code+" "+L.name+": "+L.topic+") — \""+s.t+"\"\n"+htmlToText(s.b));
   $("#askAbout").onclick=()=>openChat();
   if(S.done[L.n+"-"+i]){ const b=document.querySelector(`[data-c="${s.c.a}"]`); b.classList.add("right");
-    $("#cfb").innerHTML=`<div class="fb ok"><b>Correct.</b>${esc(s.c.e)}</div>`; }
+    $("#cfb").innerHTML=`<div class="fb ok"><b>✓ Correct: ${esc(s.c.o[s.c.a])}.</b><div class="whyof"><span class="lbl3">Why that's right</span>${esc(s.c.e)}</div></div>`; }
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
     const k=+b.dataset.c;
     if(k===s.c.a){
       document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true); b.classList.add("right");
       S.done[L.n+"-"+i]=true; save();
-      $("#cfb").innerHTML=`<div class="fb ok"><b>Correct.</b>${esc(s.c.e)}</div>`;
+      $("#cfb").innerHTML=`<div class="fb ok"><b>✓ Correct: ${esc(s.c.o[s.c.a])}.</b><div class="whyof"><span class="lbl3">Why that's right</span>${esc(s.c.e)}</div></div>`; sxCheck();
       renderLearnChips(); const t=document.querySelector(`.toc [data-sec="${i}"]`); if(t) t.classList.add("done");
     } else {
       b.classList.add("wrong"); b.disabled=true;
       const cq={q:s.c.q,o:s.c.o,a:s.c.a,e:s.c.e};
-      $("#cfb").innerHTML=`<div class="fb no"><b>Not quite.</b><ul class="bd"><li class="bd-no"><b>✗ You picked:</b> ${esc(s.c.o[k])}</li></ul>Look back over the section and try another answer.${whyBlock("cwhy")}</div>`;
+      $("#cfb").innerHTML=`<div class="fb no"><b>Not quite.</b><ul class="bd"><li class="bd-no"><b>✗ You picked:</b> ${esc(s.c.o[k])}</li></ul>Try another answer (the notes stay hidden until you've answered every question here).${whyBlock("cwhy")}</div>`;
       wireWhy("cwhy",{...cq,e:"(Don't reveal which option is correct: the student will try again. Explain only why the option they picked is wrong and what to re-read.) "+s.c.e},[k],L.name+" lesson check");
     }
   });
@@ -2989,8 +3002,8 @@ function wireMiniQ(id,q,ctx){
       if(want.includes(st.opts[j].k)) b.classList.add("right"); else if(sel.includes(j)) b.classList.add("wrong"); });
     const c=box.querySelector("[data-mcheck]"); if(c) c.hidden=true;
     if(q._z){ const k=qkey(q._z,q._i); if(ok){ if(S.miss[k]>0){ S.miss[k]--; if(!S.miss[k]) delete S.miss[k]; } } else S.miss[k]=Math.min(4,(S.miss[k]||0)+2); save(); }
-    box.querySelector(".mfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"Correct.":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">Why${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":whyBlock(id+"w")}</div>`;
-    if(!ok) wireWhy(id+"w",q,picked,ctx); };
+    box.querySelector(".mfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":whyBlock(id+"w")}</div>`;
+    if(!ok) wireWhy(id+"w",q,picked,ctx); if(window.sxCheck) sxCheck(); };
   box.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.mo; if(st.done) return;
     if(!multi) return grade([k]);
     const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",on); b.classList.toggle("sel",on);
@@ -5096,7 +5109,7 @@ function gradeDrill(sel){
   const dc=$("#dcheck"); if(dc) dc.hidden=true;
   const pickedT=picked.map(k=>q.o[k]).join("; ");
   QUIZ_CTX={q:q.q,opts:q.o,answer:ansText(q),picked:pickedT,e:q.e,lec:it.z.name+": "+it.z.topic};
-  $("#dfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"Correct.":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">Why${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":`<div class="muted" style="margin-top:4px">This one will come back in a few questions.</div>`+whyBlock("dwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="dmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`;
+  $("#dfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":`<div class="muted" style="margin-top:4px">This one will come back in a few questions.</div>`+whyBlock("dwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="dmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`;
   if(!ok) wireWhy("dwhy",q,picked,it.z.name+": "+it.z.topic);
   $("#dmore").onclick=()=>openChat("In a drill question: \""+q.q+"\" I picked \""+pickedT+"\" and the answer is \""+ansText(q)+"\". Can you explain step by step why?",true);
   const nx=$("#dnext"); nx.hidden=false; nx.focus();
@@ -5362,7 +5375,7 @@ function grade(sel){
     if(want.includes(Q.opts[j].k)) b.classList.add("right"); else if(sel.includes(j)) b.classList.add("wrong"); });
   const qc=$("#qcheck"); if(qc) qc.hidden=true;
   const pickedT=picked.map(k=>q.o[k]).join("; ");
-  $("#fb").innerHTML = `<div class="fb ${ok?"ok":"no"}"><b>${ok?"Correct.":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">Why${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":whyBlock("qwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="qmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`;
+  $("#fb").innerHTML = `<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":whyBlock("qwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="qmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`;
   if(!ok) wireWhy("qwhy",q,picked,Q.z.name+": "+Q.z.topic);
   QUIZ_CTX={q:q.q,opts:q.o,answer:ansText(q),picked:pickedT,e:q.e,lec:Q.z.name+": "+Q.z.topic};
   $("#qmore").onclick=()=>openChat("In the "+Q.z.name+" quiz: \""+q.q+"\" I picked \""+pickedT+"\" and the answer is \""+ansText(q)+"\". Can you explain step by step why?",true);
@@ -5445,6 +5458,232 @@ async function runExplain(key,out,btn,prompt,title){
 }
 
 /* ---------- fuller explanations (why each wrong option is wrong) ---------- */
+const EXPL2={};
+Object.assign(EXPL2,{
+"cs2605|L201|0":"The IETF (Internet Engineering Task Force) develops the Internet standards and publishes them as RFCs (Requests for Comments).",
+"cs2605|L201|3":"Messages: processes on different hosts communicate by sending and receiving messages through their sockets.",
+"cs2605|L201|4":"UDP is a transport-layer protocol (TCP is the other). DNS and HTTP are application-layer protocols, and SSL/TLS sits at the application layer on top of TCP.",
+"cs2605|Q202|6":"OK: in the status line HTTP/1.1 200 OK, 200 is the status code and OK is the status phrase.",
+"cs2605|Q204|3":"The MSS (maximum segment size) caps the application data in one segment. It's set from the link's MTU, e.g. 1500 − 40 = 1460 bytes on Ethernet.",
+"cs2605|Q201|11":"Presentation is the OSI layer that interprets the meaning of data, so it handles encryption and compression. Session does synchronisation, checkpointing and recovery instead.",
+"cs2605|L201|2":"In P2P there's no always-on server: each peer both requests service from other peers and provides service to them. That's why P2P scales itself; the other options describe client-server.",
+"cs2605|Q201|6":"All three are client-server facts: the server is always on with a permanent IP, clients can come and go with dynamic IPs, and data centres scale the server side. Clients never talk directly to each other.",
+"cs2605|Q201|7":"IP address + port number: the IP address finds the host, and the port number finds the right process on it, because many processes share one IP address.",
+"cs2605|Q201|8":"TCP provides reliable transport, flow control and congestion control (and is connection-oriented). It does NOT guarantee timing, minimum throughput or security.",
+"cs2605|Q201|9":"Internet telephony needs low delay (timing) but can tolerate losing a little audio. File transfer and web pages are the opposite: they need 100% reliability.",
+"cs2605|Q201|12":"The lecture puts SSL/TLS at the application layer: apps use SSL libraries, which talk to TCP. That gives an encrypted TCP connection, data integrity and end-point authentication.",
+"cs2605|Q202|3":"GET, POST and HEAD are HTTP request methods shown on the request-message slide (HTTP/1.1 also has PUT and DELETE).",
+"cs2605|Q202|9":"A web cache is a client to the origin server and a server to the browser; it cuts response time and access-link traffic; and it uses the conditional GET (If-Modified-Since) so it doesn't serve stale copies.",
+"cs2605|Q202|11":"SMTP runs over TCP port 25, pushes mail from server to server, and requires 7-bit ASCII messages. Fetching mail to the reader is a pull, done by POP3, IMAP or HTTP.",
+"cs2605|L203|0":"Processes: the transport layer gives logical communication between processes on different hosts. Communication between hosts is the network layer's job.",
+"cs2605|Q203|6":"In end systems only: TCP and UDP run in the hosts. Routers only use network-layer fields, so they don't implement transport protocols.",
+"cs2605|L203|1":"The 4-tuple (source IP, source port, destination IP, destination port) identifies a TCP socket. That's how a web server on port 80 gives each client its own connection.",
+"cs2605|Q203|10":"UDP has no handshake (no setup delay), keeps no connection state (so a server can handle more clients) and has an 8-byte header instead of TCP's 20. The cost: no reliability.",
+"cs2605|L204|0":"One sender and one receiver: TCP is point-to-point. (It's also full-duplex, so data flows both ways in that single connection.)",
+"cs2605|Q204|5":"A TCP connection is full-duplex (both directions at once), point-to-point (one sender, one receiver) and connection-oriented (handshake first). Routers keep no TCP state.",
+"cs2605|L204|1":"The receive window field carries rwnd: how much free buffer space the receiver has, so the sender never sends more than will fit. That's flow control.",
+"cs2605|Q204|0":"Sequence and acknowledgement numbers are what make reliable delivery work: they number the bytes and confirm what has arrived. The receive window is for flow control instead.",
+"cs2605|Q204|9":"SYN opens a connection, FIN closes it, and RST resets (aborts) it. PSH just means pass the data to the app immediately.",
+"cs2605|Q204|10":"20 bytes: the fixed part of the TCP header, because the options field is usually empty.",
+"cs2605|L204|2":"2000: the ACK number is the next byte the receiver expects. It has bytes 0–1999, so it asks for byte 2000 (ACKs are cumulative).",
+"cs2605|Q204|6":"2000: a segment's sequence number is the byte-stream number of its first byte, and this segment starts at byte 2000.",
+"cs2605|L204|3":"3: after three duplicate ACKs the sender assumes the segment was lost and resends it straight away, without waiting for the timer (fast retransmit).",
+"cs2605|Q204|8":"The SYN and SYNACK never carry data. The third segment (the client's ACK) may carry data.",
+"cs2605|L204|6":"5 MSS: AIMD's multiplicative decrease halves cwnd on loss, and half of 10 is 5.",
+"cs2605|Q204|13":"It's halved: that's the multiplicative decrease in AIMD. (Additive increase adds 1 MSS per RTT until the next loss.)",
+"cs2605|Q204|14":"Packet loss and/or delayed ACKs: TCP infers congestion end-to-end because IP gives the sender no direct feedback.",
+"cs2605|L205|0":"The control plane: routing algorithms work network-wide to decide paths and fill the forwarding tables. Forwarding a packet inside a router is the data plane.",
+"cs2605|Q205|12":"A remote controller: SDN separates the planes, so the controller computes routes with a global view and installs rules, and the switches only forward.",
+"cs2605|Q205|10":"OSPF and IS-IS are link-state: every router learns the full topology. RIP is distance-vector, and BGP is the inter-domain protocol.",
+"cs2605|L205|2":"TTL (time to live): each router decrements it, and the datagram is dropped when it hits 0, so it can't circulate forever.",
+"cs2605|L205|4":"255.255.0.0: /16 means the first 16 bits are the network part, and 16 one-bits written in dotted decimal are 255.255.0.0.",
+"cs2605|L205|5":"128 bits: that's the IPv6 address size (vs 32 bits in IPv4). 40 bytes is the IPv6 header size, a common wrong answer.",
+"cs2605|Q206|0":"Program execution, file-system manipulation and error detection are all OS service classes, as are the user interface, I/O, communications, resource allocation, accounting, and protection and security.",
+"cs2605|L206|1":"BASH is a shell, i.e. a command-line interpreter. GNOME is a GUI and POSIX is an API standard.",
+"cs2605|L206|3":"A daemon (or service): a background system program that starts at boot and keeps running, e.g. a print server.",
+"cs2605|Q206|13":"File management, status information, programming-language support and background services are all system-program categories (also file modification, program loading/execution and communications).",
+"cs2605|L206|4":"The stack: it holds temporary data such as parameters, return addresses and local variables. Globals go in data, dynamic allocations in the heap.",
+"cs2605|L206|5":"Waiting: a process that asks for I/O can't continue until the disk read completes, so it moves running → waiting, then back to ready when the I/O is done.",
+"cs2605|Q206|8":"The PCB holds everything needed to restart a process: its state, program counter, CPU registers and open files (plus scheduling, memory-management and accounting info).",
+"cs2605|L206|6":"The long-term (job) scheduler decides which processes enter the ready queue, so it controls how many are in memory: the degree of multiprogramming.",
+"cs2605|Q206|11":"The short-term (CPU) scheduler picks the next ready process to run, runs every few milliseconds, and so must be fast.",
+"cs2605|Q207|3":"Parallelism means doing lots of things at the same instant (needs 2+ cores). Concurrency means dealing with lots of things at once, possibly on one core.",
+"cs2605|L207|1":"The stack: each thread needs its own stack (and its own registers, program counter and thread ID). Code, data and files are shared with the other threads.",
+"cs2605|Q207|11":"One core: a single-threaded process is one sequence of instructions, so it can only run on one core at a time. Multithreading lets it use more (scalability).",
+"cs2605|L208|0":"A race condition needs shared data changed concurrently without synchronisation, so the result depends on the order the accesses interleave.",
+"cs2605|L208|1":"0: in = (in + 1) % BUFFER_SIZE = (5 + 1) % 6 = 0, so the index wraps round to the start of the circular buffer.",
+"cs2605|L208|2":"Bounded waiting: it limits how many times other processes can enter their critical sections before a waiting request is granted, so no one waits forever.",
+"cs2605|Q208|1":"Mutual exclusion, progress and bounded waiting are the three requirements a correct solution must meet. Busy waiting is a drawback, not a requirement.",
+"cs2605|L208|4":"If both acquire S and Q in the same order, neither can hold one while waiting for the other, so the circular wait (and the deadlock) can't form.",
+"cs2605|Q208|7":"Deadlock: P0 can take S while P1 takes Q; then P0 waits for Q and P1 waits for S, and neither can ever continue.",
+"cs2605|L208|5":"n (the buffer size): empty counts free slots, and at the start every slot is free. full starts at 0 and mutex at 1.",
+"cs2605|L209|0":"Integrity: changing a message without permission is unauthorised modification. Reading it would breach confidentiality.",
+"cs2605|L209|1":"Human: phishing tricks people into giving away information, so it's defended at the human level (training, awareness), not by the OS or network.",
+"cs2605|L209|2":"A virus: it's a code fragment embedded in a legitimate program that copies itself and spreads. A Trojan horse can't self-replicate.",
+"cs2605|L209|4":"Given c = Ek(m), only a computer holding key k can recover m, and it must be infeasible to work out k from c. That's what makes encryption secure.",
+"cs2605|Q209|14":"They can be spoofed: anyone can put a fake source IP in a packet, so the OS can't be sure who sent a request. That's why no network can be trusted.",
+"cs2605|L210|0":"/24 means the first 24 bits are the network part, so the mask is 255.255.255.0. That leaves 8 host bits: 256 addresses, 254 usable.",
+"cs2605|Q210|15":"sudo route add -net 10.0.3.0/24 gw 10.0.2.254 adds a route to the other subnet with FreeBSD as the gateway. netstat -rn only shows the routing table.",
+"cs2605|L210|1":"The highest-level protocol in the packet: an HTTP response is listed as HTTP even though it's carried inside TCP, IP and Ethernet.",
+"cs2605|Q210|9":"After the 401, the browser resends the GET with an Authorization: Basic header holding the username and password, Base64-encoded (encoded, not encrypted).",
+"cs2605|Q210|11":"The file is bigger than one TCP segment, so the single HTTP response was split across several segments, and Wireshark shows it reassembled.",
+"cs2605|L210|3":"16385: the ACK is the next byte expected, which is the sequence number plus the length: 15433 + 952 = 16385.",
+"cs2605|Q210|16":"1460 bytes: Ethernet's 1500-byte MTU minus 40 bytes of TCP/IP headers (20 TCP + 20 IP).",
+"cs2605|Q210|17":"The Time-Sequence Graph (Stevens): retransmissions show up where the sequence line steps back down.",
+"cs2605|L210|4":"37532: the server's port is 22345, and the client's is the ephemeral port the OS picked for it.",
+"cs2605|Q210|7":"UDP sets up no connection and sends no ACKs, so neither side knows from UDP whether the data arrived. This server converts a decimal number to binary.",
+"cs2605|L211|0":"About twice as often: main wakes every 0.5 s and MY THREAD every 1 s, so main prints roughly two lines per count.",
+"cs2605|Q211|10":"When either thread finishes: the & means both must be alive for the loop to continue, so it stops as soon as one dies.",
+"cs2605|L211|1":"notifyAll wakes every waiting thread but only one can get the lock, so a woken thread must loop back and re-check accessing. An if would let it carry on even when the lock was taken.",
+"cs2605|Q211|13":"30: three threads × 10 operations each. The order is unpredictable, but the total isn't.",
+"cs2605|L211|2":"ICMP is a network-layer protocol carried directly inside IP (protocol number 1). It talks to the host's network layer, not to an application process, so it needs no ports.",
+"cs2605|Q211|3":"The replies crossed one router (FreeBSD), which decremented the TTL by 1: 64 − 1 = 63.",
+"cs2605|Q211|5":"A Time-to-live exceeded message includes the original IP header and the first 8 bytes of the original datagram, so the source can match the error to its probe. A ping reply doesn't.",
+"cs2605|Q211|4":"10.0.2.254, the FreeBSD router: it's the first hop, so it drops the TTL = 1 probes and sends back the Time-to-live exceeded messages.",
+"cs2605|Q211|7":"In Lab 5, -I made traceroute use ICMP probes instead of UDP, it needed sudo, and -N 3 sent three probes at a time.",
+"cs2605|L211|4":"rm -r dir deletes recursively, so it removes the directory and everything in it. rmdir only removes empty directories.",
+"cs2605|Q211|20":"The kernel runs in privileged mode and talks to the hardware (file I/O, starting and stopping processes). The shell runs in user space.",
+"cs2605|L211|5":"rwxr-xr--: each digit is r=4 + w=2 + x=1, so 7 = rwx (owner), 5 = r-x (group) and 4 = r-- (others).",
+});
+Object.assign(EXPL2,{
+"cs2601|L101|1":"\"Who needs the system's support for their everyday work?\" points straight at the people or systems who USE it, which is exactly what an actor is. Questions about implementation, hardware or architecture never find actors.",
+"cs2601|L102|2":"No: an association class allows only one link per flat–tenant pair, so there can be only one Leasing Contract object between the same tenant and the same flat.",
+"cs2601|L102|4":"Yes: a subclass inherits its parent's attributes, operations AND associations, so Dog is associated with Vet through Animal.",
+"cs2601|L102|5":"An operation: verbs describe behaviour (what a class does), and behaviour becomes operations. Nouns usually become classes or attributes.",
+"cs2601|L103|0":"No: only top-to-bottom order matters, because time flows downward. Moving a lifeline left or right changes nothing.",
+"cs2601|Q103|5":"True: a solid line with a FILLED arrowhead is a synchronous message, where the caller waits for the reply. An open arrowhead would be asynchronous.",
+"cs2601|Q103|9":"False: return messages (dashed lines) may be left out when the return is obvious.",
+"cs2601|L103|3":"a → b → a → b → c: loop(2,2) runs exactly twice, so a, b happens two times, and only then c.",
+"cs2601|Q103|2":"a → b → a → b → c: loop(2,2) means at least 2 and at most 2 iterations, so exactly two rounds of a then b before c.",
+"cs2601|Q103|6":"False: alt is if/else, so exactly ONE operand runs (the one whose guard is true, or [else]). It never runs two.",
+"cs2601|L103|4":"a → b → c: strict forces operand 1 (a) to finish completely before operand 2 (b then c) starts, across all lifelines.",
+"cs2601|Q103|1":"par lets the three operands interleave in any order, and each operand here is a single message, so these orders are all allowed.",
+"cs2601|Q103|4":"a → b → c and c → a → b: critical makes a, b atomic, so c can come before or after them but never between them.",
+"cs2601|Q103|8":"False: par lets different operands interleave, but inside one operand the messages keep their own order.",
+"cs2601|Q104|0":"A state machine shows the states ONE object can be in, the transitions between them, and what behaviour it has in each state. Messages between objects over time is a sequence diagram.",
+"cs2601|Q104|7":"Only A runs and the object stays in S: an internal transition is written inside the state, so it never leaves, and neither exit nor entry runs.",
+"cs2601|Q104|5":"When A1 finishes: a transition with no trigger is a completion transition, so it fires as soon as the do-activity completes.",
+"cs2601|Q104|6":"It can never happen: the completion event is generated once, when A1 finishes. If g1 is false at that moment the event is lost, and with no other trigger nothing re-checks it.",
+"cs2601|Q104|9":"A change event: it fires when a condition or value changes (the balance crossing a threshold). A signal comes from outside, a call is a method call, a time event is a clock.",
+"cs2601|Q104|19":"Before the exit activity runs: the guard decides WHETHER the transition fires, so it's checked first, with the current variable values.",
+"cs2601|Q104|3":"The initial node is a pseudostate: nothing comes into it, its outgoing edges carry no events (except new()), and if it has several outgoing edges their guards must be mutually exclusive and cover every case.",
+"cs2601|Q104|18":"Decision, fork (parallelisation) and join (synchronisation) nodes were marked Not in Exam on the summary slide. History states ARE examinable.",
+"cs2601|Q104|12":"Exactly one substate is active at a time, nesting can go to any depth, and a transition from the composite's boundary leaves whichever substate is active.",
+"cs2601|Q104|13":"The default edge is used only when there's nothing to remember: the composite was never active, or was last left through its final state. Otherwise the remembered substate is restored.",
+"cs2601|Q104|15":"S1.2: deep history (H*) restores the last active substate at EVERY level, so it goes all the way down to S1.2.",
+"cs2601|Q104|10":"a0-a2-a3-a4: exit the source S3 (a0), run the effect (a2), then entries from the outside in: S1's entry (a3), then S1.1's (a4).",
+"cs2601|L105|0":"Rigidity = the system is hard to change, so even simple features take a long time. (Fragility is different: it breaks in unexpected places.)",
+"cs2601|Q105|0":"The God class did everything (UI, business rules, storage, networking), so it had many reasons to change, and one change could break something unrelated.",
+"cs2601|Q105|12":"As AI writes more code, more of the effort goes on understanding and maintaining it, so humans must specify intent and constrain the design. Principles are how you do that.",
+"cs2601|Q105|13":"Around 80% of effort goes on maintaining, debugging and modifying existing code, so a messy design makes the most expensive part of the work even more expensive.",
+"cs2601|Q105|10":"Lab 5 split SRP into PortfolioReportGenerator, TransferService, AuthenticationService and AccountManagementService. AccountFactory only arrives in Lab 6.",
+"cs2601|Q105|3":"Both remove the if/else: polymorphism (each subclass overrides calculateInterest) was the slide's fix, and Strategy is the pattern version of the same idea. Either way, Eco-Account means adding a class, not editing one.",
+"cs2601|Q105|4":"FixedTermDepositAccount can't be used wherever an Account is expected (withdraw throws), so it violates LSP and a loop over Accounts would crash. The fix: only WithdrawableAccount has withdraw().",
+"cs2601|Q105|5":"ISP: AtmTerminal is forced to depend on wire and mortgage methods it doesn't use. Splitting into BasicTransactions and MortgageServices lets it implement only what it needs.",
+"cs2601|Q105|8":"The concrete details implement the interfaces: FileRepository implements CustomerDataStore and ExternalNetworkClient implements NetworkService. The services only USE them.",
+"cs2601|L105|5":"In Main.java, the composition root: it creates the concrete classes and injects them, so the services only ever see the interface.",
+"cs2601|Q105|7":"Main.java is the composition root: it creates the concrete classes (e.g. FileRepository) and injects them into the services through their constructors.",
+"cs2601|Q105|9":"Only one line in Main.java: because everything depends on the CustomerDataStore interface, you just construct SqlDatabase instead of FileRepository there.",
+"cs2601|Q105|11":"Up to the CustomerDataStore interface: the details depend on the abstraction, not the other way round. That's the inversion in Dependency Inversion.",
+"cs2601|L105|6":"DIP: the high-level class receives an abstraction instead of creating the concrete class with new, so both depend on the interface.",
+"cs2601|L107|1":"Separate creating an object from using it: the factory does the creating, and the client only uses the StorageDrive interface.",
+"cs2601|Q107|5":"Calling new HardDiskDrive() everywhere ties those classes to one implementation, so switching to SSDs means editing all of them, and they're hard to test on their own.",
+"cs2601|Q107|6":"Simple Factory is one class with an if/else that builds every product. Factory Method has an abstract creator with one subclass per product, so adding a product means adding a class.",
+"cs2601|Q107|18":"The factory separates creating from using, makes clients depend on an interface rather than a concrete class, and lets you extend by adding classes (Open/Closed).",
+"cs2601|Q107|16":"Only AccountFactory (to know the new type) and the new InvestmentAccount class: the service and controller just ask the factory, so they don't change.",
+"cs2601|Q107|17":"The service orchestrates the business process, including making IDs; the factory only knows how to construct each account type. Keeping them apart is SRP.",
+"cs2601|Q107|10":"Strategy lets you add an algorithm without editing the context (OCP), removes the if/else, and isolates each algorithm so it's easy to test. More classes is a cost, not a benefit.",
+"cs2601|Q107|11":"Strategy's costs: more classes, and the client has to know which strategy to choose. Swapping at runtime is its main feature, not a drawback.",
+"cs2601|Q107|12":"PaymentStrategy has exactly one abstract method, so it's a functional interface, and Java lets you pass a lambda for it.",
+"cs2601|L107|5":"Speeds differ in two ways: cost (the fee, needed BEFORE withdrawing to check funds) and network behaviour (the routing, used AFTER). So TransferStrategy needs both methods.",
+"cs2601|Q107|13":"StandardTransferStrategy: \"INSTANT\" isn't a known type, so the factory falls back to its default, Standard.",
+"cs2601|Q107|15":"£1395: an Express transfer costs the £100 plus the £5 Express fee, and £1500 − £105 = £1395.",
+"cs2601|Q108|0":"Adapter converts an existing class's interface into the one the client expects, without changing either side. It changes the interface, not the behaviour.",
+"cs2601|Q108|3":"Use Adapter when you CAN'T change one side: a third-party SDK, a legacy system, or vendors you want to swap. If you control both sides, just change the interface.",
+"cs2601|Q108|4":"The lecture's limitations: it's pointless when you control both sides, and too many adapter layers make code hard to follow.",
+"cs2601|Q108|7":"It creates its own LegacySwiftAdapter and skips the standard network client, an adapters-layer class reaching into infrastructure, which Lab 8 flags as a dependency-rule violation.",
+"cs2601|L108|2":"The calls run one after another in the same method, so if smsService.send() throws, everything after it is skipped and processing can fail.",
+"cs2601|L108|3":"The lecture summary links Observer to Open/Closed (add observers without editing the subject), Dependency Inversion (the subject knows only the interface) and Single Responsibility.",
+"cs2601|Q108|8":"Observer is one-to-many: observers subscribe, and when the subject changes they're notified automatically. The subject only knows the observer interface.",
+"cs2601|Q108|16":"Spreadsheet formulas, YouTube subscriptions and LiveData/StateFlow all update listeners when something changes. The travel plug is the Adapter analogy instead.",
+"cs2601|L108|4":"1: SMS gets only the \"Assembling\" update, because it's unsubscribed before \"Shipped\".",
+"cs2601|Q108|9":"Only Email: SMS was unsubscribed before \"Shipped\", and Loyalty only subscribes afterwards.",
+"cs2601|Q108|12":"Observers are called in subscription order after the transfer completes, so the SMS prints first, and by the time FraudMonitor alerts, the money has already gone.",
+"cs2601|Q108|13":"A Validator-style check BEFORE the transfer runs: it can refuse (ask permission). An observer only hears about it afterwards, so it can't block.",
+"cs2601|Q108|14":"An event bus / message broker (Kafka, RabbitMQ): services publish events to one central hub and observers subscribe there, so nobody copies observer lists.",
+"cs2601|Q109|14":"The agent can see files, imports and tests, but not your architectural intent, unwritten rules (like \"business logic never imports the database\") or constraints outside the code.",
+"cs2601|Q109|16":"Possibly overkill: clean architecture adds files and indirection, which pays off for large, long-lived, changing systems, not small short-lived ones.",
+"cs2601|Q109|2":"Customer, Account and its subclasses, and UserSession are core business objects, so they're entities in domain/. TransferService is a use case.",
+"cs2601|Q109|5":"adapters: the strategies and their factory translate a transfer type into fees and network behaviour, and Lab 8's blueprint puts them in adapters/.",
+"cs2601|L109|2":"TransferService is a use case, and java.sql belongs to the outermost layer, so the import makes an inner layer depend on an outer detail: a dependency-rule violation.",
+"cs2601|Q109|0":"Source code dependencies point inward only: nothing in an inner layer may name anything in an outer layer.",
+"cs2601|Q109|11":"Each shows inner code depending on an outer detail: importing SQL/JSON/HTTP, creating new FileRepository(), or passing database or framework types through a use case.",
+"cs2601|Q109|12":"ArchUnit (Java), dependency-cruiser (JS) and import-linter (Python) check imports and can fail the build. Wireshark is a network analyser.",
+"cs2601|Q109|6":"It must import LegacySwiftAPI (an outer detail). In infrastructure that's allowed, and it implements the inward NetworkService port; from adapters the dependency would point outward.",
+"cs2601|Q109|7":"InternationalTransferStrategy: it's in adapters but creates LegacySwiftAdapter, which lives in infrastructure, so its dependency points outward.",
+"cs2601|Q109|15":"Main wires all the concrete classes together, so it depends on everything, which puts it in the outermost ring (frameworks normally do this job).",
+"cs2601|Q109|9":"Only adapters (the new UI) and infrastructure (PostgreSQL) change. Use cases and domain don't know about either, so they stay untouched.",
+"cs2601|Q109|10":"Because the core depends only on interfaces, you can test business rules without a database and swap the database or SMS provider without touching the core.",
+"cs2601|Q109|13":"Layered, hexagonal (ports and adapters) and onion/clean all express the same idea: the policy defines the contract and the details implement it.",
+"cs2601|Q110|0":"The harder a decision is to reverse, the more architectural it is: design vs architecture is a spectrum by cost of reversal.",
+"cs2601|L110|1":"\"Handle 10,000 users at once\" is HOW WELL the system must work (scalability), so it's a characteristic. Features are WHAT it does, like transferring money.",
+"cs2601|Q110|1":"Scalability, availability and auditability describe how well the system works, so they're characteristics. Transfer money is a feature.",
+"cs2601|Q110|2":"Security vs performance: the fraud check makes transfers safer (security) but slower (performance).",
+"cs2601|Q110|3":"Scalability: nobody asked how many users it must serve at once, so the surge overwhelmed it.",
+"cs2601|L110|2":"Components slice by business responsibility (Transfers, Notification…); layers slice by technical role. So one component, like Transfers, cuts across several layers.",
+"cs2601|Q110|4":"Logical components are defined by business responsibility, usually cut across several layers, and good ones have high cohesion. \"Logical\" means not about where or how they're deployed.",
+"cs2601|Q110|5":"TransferService, TransferStrategyFactory and the three strategies all do the transfers job. SmsNotifier belongs to Notification.",
+"cs2601|L110|3":"Everything runs in one process with one data store, so debugging is simple and data stays consistent. The other options are microservice benefits.",
+"cs2601|Q110|7":"One deployable unit means one fault can take it all down, deployments get riskier as it grows, and everything must use one technology stack. Eventual consistency is a distributed-system cost.",
+"cs2601|L110|4":"Events are delivered asynchronously and the system is only eventually consistent, but a balance check needs an immediate, correct answer before the transfer goes ahead.",
+"cs2601|Q110|9":"Event-driven trade-offs: eventual consistency, duplicate or out-of-order events, and it's no good for decisions that need an answer right now.",
+"cs2601|Q110|14":"TransferService just publishes TransferCompleted and carries on, so the customer no longer waits for the SMS. It still can't block a transfer, because it happens afterwards.",
+"cs2601|L110|5":"A service's data store is private: other services must go through its API or its events, just as other classes can't touch a private field.",
+"cs2601|Q110|10":"Microservices are independently deployable, each owns its own data, and they talk over the network (API calls or events).",
+"cs2601|Q110|12":"As its own gateway service, slow SWIFT calls only tie up that service's resources, not the rest of the bank. It's the Adapter idea at system scale.",
+"cs2601|Q110|13":"There is no best architecture, only trade-offs: a good architect says what they gain, what they give up, and why.",
+"cs2601|L111|0":"Complexity and change: the slide's table maps design patterns to managing complexity and change.",
+"cs2601|Q111|6":"SOLID manages dependencies and design quality. Git manages changes and collaboration; patterns manage complexity and change.",
+"cs2601|L111|1":"Judging code (planning, design review, testing, governance): the lecture says the bottleneck is shifting from producing code to judging it.",
+"cs2601|Q111|1":"Humans check at each gate: a product owner reviews the intent, a human approves the agent's plan, and a named person approves the change. The agent that wrote the code can't approve it.",
+"cs2601|Q111|7":"Giving the agent context and rules (guardrails): written instructions like this shape what the agent builds.",
+"cs2601|Q111|4":"The CS2601 exam is entirely multiple choice and you won't write code, but a pen helps for tracing state machines.",
+});
+Object.assign(EXPL2,{
+"cs2603|L1|1":"9 ∈ x: ∈ means \"is in the set\", and 9 is one of x's items {3, 7, 9}.",
+"cs2603|L2|1":"1: findx returns the index of the FIRST match, and the first 3 in (8, 3, 6, 3) is at index 1.",
+"cs2603|L2|2":"3n + 4: the 3 operations inside the loop run n times (3n), and the 4 outside run once.",
+"cs2603|Q2|1":"O(n²): the inner loop's n steps run for each of the outer loop's n steps, so the body runs n × n times.",
+"cs2603|L2|4":"2ⁿ: it doubles every time n goes up by 1, so it eventually beats every polynomial like n², n³ or n log n.",
+"cs2603|L3|0":"O(|A|): fill puts x into every box, so it does one step per element of A.",
+"cs2603|L3|4":"Everything after index i has to shift one place right to make room, and that can be up to n items.",
+"cs2603|L3|5":"A LinkedList: a queue adds at the back (addLast) and removes from the front (removeFirst), and both are O(1) on a linked list.",
+"cs2603|L4|0":"Not simple: a simple graph has no loops (and no repeated edges), and an edge from A to itself is a loop.",
+"cs2603|L4|4":"A loop at F: M[i][j] counts the edges between vertices i and j, so a 1 on the diagonal (row F, column F) is an edge from F to itself.",
+"cs2603|L4|8":"Postorder: L, R, then N, so the node is visited after both its subtrees (post = after).",
+"cs2603|Q4|6":"Node, Left, Right: in preorder the node is visited before its subtrees (pre = before), which is why the root always comes first.",
+"cs2603|L5|0":"O(n): in an unsorted list the smallest key could be anywhere, so removeMin must scan every item to find it.",
+"cs2603|L5|4":"Deleting the root would leave two separate subtrees. Swapping it with the last node first means you remove a leaf instead, so the tree stays complete and connected.",
+"cs2603|L6|1":"O(n²): selection sort's phase 2 scans the whole unsorted part for the minimum every time, even if the list is already sorted.",
+"cs2603|L6|2":"(2, 4, 5, 7, 8): insertion puts 5 in its correct place in the sorted queue, after 4 and before 7.",
+"cs2603|Q7|6":"O(n): merging needs a temporary array as big as the list being merged.",
+"cs2603|L7|3":"[2]: L holds the items smaller than the pivot 5, and only 2 is smaller (7 and 9 go to G).",
+"cs2603|L7|5":"When the data spreads evenly: each bucket then holds only a few items, so there's hardly any sorting to do inside buckets and it stays O(n + N).",
+"cs2603|L8|0":"A stack: DFS always continues from the most recently found vertex (last in, first out), which is what takes it deep before it backtracks.",
+"cs2603|L8|1":"B: DFS pops from the top of the stack, and B is on top of (B, F, E).",
+"cs2603|L8|2":"No: BFS uses a queue, so every vertex at level 2 is queued (and visited) before any vertex at level 3.",
+"cs2603|Q8|1":"A queue: first in, first out means vertices are visited in the order they were found, which is level by level.",
+"cs2603|Q8|6":"Positive: Dijkstra assumes that adding an edge to a path never makes it shorter. A negative weight would break that, and a finished vertex could later get a shorter path.",
+"cs2603|Q8|7":"The unvisited vertex with the smallest D: Dijkstra takes it with removeMin on the priority queue, because its distance can't get any shorter.",
+"cs2603|Q9|0":"n − m + 1: the pattern can start at positions 0, 1, …, n − m, and that's n − m + 1 positions.",
+"cs2603|L9|1":"O(nm): in the worst case each of the n − m + 1 start positions compares up to m characters.",
+"cs2603|Q9|3":"Right to left: Horspool starts each attempt at the pattern's LAST character and works backwards.",
+"cs2603|L9|3":"The text character under the pattern's LAST position: Horspool looks up that character in B and shifts by B[y[i + m − 1]], whether the attempt matched or not.",
+"cs2603|Q9|8":"0 1 2 3: a single a has LPS 0 (it must be a proper prefix), aa overlaps by 1, aaa by 2 and aaaa by 3.",
+"cs2603|L9|5":"j ← LPS[j − 1] and i stays put: the pattern falls back to reuse the part that already matched, and the text pointer never goes backwards.",
+"cs2603|Q9|9":"O(n + m): O(m) to build the LPS table plus O(n) to scan the text, because i never moves backwards.",
+});
+
 const EXPL_FIX={
 "cs2603|1|7":"Square each k and add: 1² + 2² + 3² + 4² = 1 + 4 + 9 + 16 = 30. 10 is 1+2+3+4 (forgot to square); 16 is only the last term (4²); 100 is (1+2+3+4)², squaring the sum instead of summing the squares.",
 "cs2603|2|10":"algA adds only even numbers up to n: 2 + 4 + 6 + 8 + 10 = 30. 55 is the sum of ALL numbers 1..10; 25 is the sum of the odd numbers; 20 stops too early.",
@@ -5562,6 +5801,7 @@ const EXPL_FIX={
 (function(){
   const all=Object.values(MODS);
   all.forEach(m=>m.quizzes.forEach(z=>z.qs.forEach((q,i)=>{ const k=m.id+"|"+z.n+"|"+i; if(EXPL_FIX[k]) q.e=EXPL_FIX[k]; })));
+  all.forEach(m=>{ m.quizzes.forEach(z=>z.qs.forEach((q,i)=>{ const k=m.id+"|Q"+z.n+"|"+i; if(EXPL2[k]) q.e=EXPL2[k]; })); m.lessons.forEach(L=>L.secs.forEach((x,i)=>{ const k=m.id+"|L"+L.n+"|"+i; if(EXPL2[k]) x.c.e=EXPL2[k]; })); });
   const mock=MODS.cs2601.quizzes.find(z=>z.n===120);
   MODS.cs2601.quizzes.forEach(z=>z.qs.forEach(q=>{
     const m1=/^Same as mock Q(\d+)\./.exec(q.e||""); if(m1&&mock){ const src=mock.qs.find(x=>x.q.startsWith("Q"+m1[1]+":")); if(src) q.e=src.e; }
