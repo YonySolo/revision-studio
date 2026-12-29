@@ -1,0 +1,30 @@
+--- a/index.html
++++ b/index.html
+@@ -1877,6 +1877,18 @@
+ function nbLecture(t,L){ const heads=L.secs.map(x=>nbHead(L,x)); return heads.map((h,k)=>({t:L.secs[k].t,v:nbPart(t,h)})).filter(x=>x.v!=null); }
+ 
+ /* ---------- per-section questions (from the lecture's own quiz) ---------- */
++
++/* questions that repeat a section's own check question: never shown again in the same lesson */
++const SECQ_SKIP=new Set(["cs2603|5|9","cs2603|5|11","cs2603|6|1","cs2603|8|0","cs2603|8|10","cs2603|9|1","cs2603|9|6","cs2603|9|10",
++  "cs2601|101|2","cs2601|102|10","cs2601|102|11",
++  "cs2605|201|0","cs2605|201|1","cs2605|201|2","cs2605|201|3","cs2605|202|2","cs2605|203|0","cs2605|203|4","cs2605|203|5","cs2605|204|1","cs2605|204|2","cs2605|204|4",
++  "cs2605|205|1","cs2605|205|2","cs2605|205|5","cs2605|205|6","cs2605|207|0","cs2605|209|0","cs2605|209|9","cs2605|210|0"]);
++function sqRepeat(q,c){ // same question with the same answer (automatic guard for anything added later)
++  const tk=t=>new Set(sqTok(t)), dg=t=>(String(t).match(/\d+/g)||[]).join(",");
++  if(dg(q.q)!==dg(c.q)) return false;
++  const A=tk(q.q),B=tk(c.q); let i=0; A.forEach(w=>{ if(B.has(w)) i++; }); if(i/Math.max(1,Math.min(A.size,B.size))<0.6) return false;
++  const qa=tk([].concat(q.a).map(k=>q.o[k]).join(" ")), ca=tk(c.o[c.a]); let j=0; qa.forEach(w=>{ if(ca.has(w)) j++; });
++  return j/Math.max(1,Math.max(qa.size,ca.size))>=0.6; }
+ const SECQ_CACHE={};
+ const SQ_STOP=new Set("the a an of to in and is it its for on what which with by be are as at this that from or if then you your not does do when how why can each one two after".split(" "));
+ const sqTok=t=>((t||"").toLowerCase().replace(/<[^>]+>/g," ").match(/[a-z0-9]{3,}/g)||[]).filter(w=>!SQ_STOP.has(w));
+@@ -1887,7 +1899,7 @@
+     if(z){
+       const docs=L.secs.map(x=>new Set(sqTok(x.t+" "+x.t+" "+x.b+" "+x.c.q+" "+x.c.o.join(" ")))), df={};
+       docs.forEach(d=>d.forEach(w=>df[w]=(df[w]||0)+1));
+-      z.qs.forEach((q,qi)=>{ if(q.q===L.secs.find(x=>x.c.q===q.q)?.c.q) return;
++      z.qs.forEach((q,qi)=>{ if(SECQ_SKIP.has(M().id+"|"+L.n+"|"+qi) || L.secs.some(x=>sqRepeat(q,x.c))) return;
+         const qt=new Set(sqTok(q.q+" "+q.o.join(" ")+" "+q.e)); let best=-1,bs=0;
+         docs.forEach((d,k)=>{ let sc=0; qt.forEach(w=>{ if(d.has(w)) sc+=Math.log((L.secs.length+1)/df[w]); }); if(sc>bs){bs=sc;best=k;} });
+         if(best>=0) per[best].push({q,qi,sc:bs}); });
