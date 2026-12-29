@@ -1911,7 +1911,7 @@ LVIS[P+"202|3"]=()=>{ const base=(hi)=>{ let s=box(10,40,120,56,"Your browser",{
 /* L2 s5: email */
 LVIS[P+"202|4"]=()=>{ let s="";
   s+=box(5,50,100,52,"Alice's\nuser agent",{k:"ac",size:12.5})+box(150,50,110,52,"Alice's\nmail server",{size:12.5})+box(320,50,110,52,"Bob's\nmail server",{size:12.5})+box(535,50,100,52,"Bob's\nuser agent",{k:"ac",size:12.5});
-  s+=ar(105,76,150,76,{k:"ac",l:"SMTP",dy:-14})+ar(260,76,320,76,{k:"ac",l:"SMTP",dy:-14})+ar(535,76,430,76,{k:"hl2",l:"POP3 / IMAP / HTTP",dy:-14,size:11.5});
+  s+=ar(105,76,150,76,{k:"ac",l:"SMTP",dy:-14})+ar(260,76,320,76,{k:"ac",l:"SMTP",dy:-14})+ar(430,76,535,76,{k:"hl2",l:"POP3 / IMAP / HTTP",dy:-14,size:11.5});
   s+=t(205,120,"queue (outgoing)",{c:"m",size:11.5})+t(375,120,"Bob's mailbox",{c:"m",size:11.5});
   s+=box(90,150,240,40,"PUSH: SMTP, TCP port 25",{k:"hl",size:12.5})+box(360,150,270,40,"PULL: mail access protocol",{k:"hl",size:12.5});
   s+=t(320,18,"Three phases of an SMTP transfer: handshake → transfer → close",{c:"m",size:12});
@@ -2548,14 +2548,21 @@ LVIS[P+"107|4"]=()=>{ let s="";
 LVIS[P+"108|0"]=()=>{ let s="";
   s+=box(2,80,128,50,"ComputerAssembler\n(client)",{k:"plain",size:11.5})+box(150,80,110,50,"«interface»\nPartCatalog",{k:"hl",size:12})+box(340,80,130,50,"WarehouseAdapter",{k:"ac",size:12})+box(520,80,118,50,"LegacyWarehouse\n(adaptee)",{k:"plain",size:11.5});
   s+=ar(130,105,150,105,{})+ar(340,105,262,105,{dash:true,l:"implements",dy:-14,size:11.5})+ar(470,105,520,105,{l:"holds",dy:-14,size:11.5});
-  s+=box(150,160,340,56,"getPrice(\"CPU\") → lookupPriceInCents(101)\n→ 7999 cents ÷ 100.0 → £79.99",{k:"good",size:12.5,lh:18});
+  s+=box(150,160,340,56,"getPrice(\"CPU\") → lookupPriceInCents(101)\n→ 25000 cents ÷ 100.0 → £250.00",{k:"good",size:12.5,lh:18});
   s+=t(320,40,"like a travel plug adapter: neither side changes",{size:12.5,c:"m"});
   return fig("Adapter",svg(640,228,s,"Adapter pattern"),"Client → Target → Adapter → Adaptee. The adapter translates each call (names to codes, cents to pounds)."); };
-LVIS[P+"108|3"]=()=>{ const fr=(st)=>{ let s=box(20,80,180,60,"OrderProcessor\n(subject)\nupdateStatus(\""+st+"\")",{k:"ac",size:12,lh:16});
-      const obs=[["EmailService","sends email"],["SmsService","sends SMS"],["LoyaltyService",st==="Delivered"?"adds points ✓":"(only on Delivered)"]];
-      obs.forEach(([n,d],i)=>{ const y=20+i*72; s+=box(430,y,200,54,n+"\n"+d,{k:i===2&&st!=="Delivered"?"plain":"good",size:12,lh:16}); s+=ar(200,110,430,y+27,{k:"ac",l:i===1?"update(orderId, status)":"",dy:-10,size:11.5}); });
+LVIS[P+"108|3"]=()=>{ const fr=(st,subs)=>{ let s=box(20,80,180,60,"OrderProcessor\n(subject)\nupdateStatus(\""+st+"\")",{k:"ac",size:12,lh:16});
+      const obs=[["EmailService","email","sends email"],["SmsService","sms","sends SMS"],["LoyaltyService","loy","adds points ✓"]];
+      let first=true;
+      obs.forEach(([n,id,d],i)=>{ const y=20+i*72, on=subs[id];
+        const sub=on?(id==="loy"&&st!=="Delivered"?"subscribed: ignores this one":d):(on===false?"unsubscribed: hears nothing":"not subscribed yet");
+        s+=box(430,y,200,54,n+"\n"+sub,{k:on&&!(id==="loy"&&st!=="Delivered")?"good":"plain",size:12,lh:16});
+        if(on){ s+=ar(200,110,430,y+27,{k:"ac",l:first?"update(orderId, status)":"",dy:-10,size:11.5}); first=false; } });
       return svg(640,240,s,"Observer pattern"); };
-  return steps("Observer: one change, many listeners",[{svg:fr("Shipped"),cap:"The subject loops over its subscribers and calls <b>update()</b> on each. It only knows the <b>OrderObserver interface</b>."},{svg:fr("Delivered"),cap:"Each observer decides what to do: LoyaltyService only adds points when the status is \"Delivered\". Add or remove observers without touching the subject (Open/Closed)."}]); };
+  return steps("Observer: one change, many listeners",[
+    {svg:fr("Assembling",{email:true,sms:true}),cap:"Email and SMS are subscribed, so the subject calls <b>update()</b> on both. It only knows the <b>OrderObserver interface</b>, not the concrete classes."},
+    {svg:fr("Shipped",{email:true,sms:false}),cap:"SMS was <b>unsubscribed</b>, so only Email hears \"Shipped\". Loyalty hasn't subscribed yet."},
+    {svg:fr("Delivered",{email:true,sms:false,loy:true}),cap:"Loyalty subscribes and reacts only to \"Delivered\": it adds points. Observers were added and removed without touching OrderProcessor (Open/Closed)."}]); };
 LVIS[P+"108|5"]=()=>{ let s="";
   s+=ar(20,120,620,120,{})+t(620,140,"time",{a:"end",size:12,c:"m"});
   s+=box(40,40,170,56,"Validator (BEFORE)\ncan BLOCK the transfer",{k:"good",size:12,lh:17})+ar(125,96,125,118,{k:"good"});
@@ -2708,7 +2715,7 @@ LVIS[P+"3|7"]=()=>{ const ins=[[14,0,0],[5,0,1],[25,0,2],[3,4,4],[12,9,9],[32,9,
       const probe=[]; for(let j=h;;j=(j+1)%10){ probe.push(j); if(j===slot) break; }
       s+=t(320,104,"insert "+k+":  h("+k+") = "+h+(probe.length>1?"   tried "+probe.join(" → "):"   free"),{w:700,size:14});
       if(probe.length>1) s+=t(320,130,"box taken → try the next one"+(probe.some((p,q)=>q&&p<probe[q-1])?", wrapping round to 0":""),{c:"m",size:12.5});
-      return {svg:svg(640,150,s,"Linear probing"),cap:i===5?"32 wanted box 9 (taken), wrapped to 0, 1, 2 (all taken) and landed in <b>3</b>. In probing, insertion order matters.":"h(k) = k mod 10. If the box is full, linear probing tries the next box."}; });
+      return {svg:svg(640,150,s,"Linear probing"),cap:i===5?"32 wanted box 9 (taken), wrapped to 0, 1, 2 (all taken) and landed in <b>3</b>. In probing, insertion order matters.":"The lecture GIVES the hash values here: h(14) = h(5) = h(25) = 0, h(3) = 4, h(12) = h(32) = 9 (they don't come from a formula like k mod 10). If the box is taken, linear probing tries the next one."}; });
   return steps("Linear probing: insert 14, 5, 25, 3, 12, 32",frames); };
 
 /* L4: build a BST, step by step */
@@ -2750,11 +2757,13 @@ LVIS[P+"5|7"]=()=>{ const rounds=[[[9,5,7,4,2,6],[],"max-heap built: the biggest
   return steps("Heap sort on [6, 2, 7, 4, 5, 9]",rounds.map((r,i)=>({svg:fr(r),cap:i===0?"Step 1 (O(n)): heapify into a max-heap: [9, 5, 7, 4, 2, 6].":(i<6?"Step 2: swap the root (biggest) with the last heap item, shrink the heap by one, bubble the new root down with the <b>bigger</b> child.":"n removals × O(log n): overall <b>O(n log n)</b>.")}))); };
 
 /* L6: bubble sort pass 1, step by step */
-LVIS[P+"6|3"]=()=>{ const st=[[[7,4,8,2,5,3,9],0,1],[[4,7,8,2,5,3,9],1,0],[[4,7,2,8,5,3,9],2,1],[[4,7,2,5,8,3,9],3,1],[[4,7,2,5,3,8,9],4,1],[[4,7,2,5,3,8,9],5,0]];
-  const fr=([a,j,sw],i)=>{ let s=cells(a,50,40,78,{size:17,k:x=>x===j||x===j+1?(sw?"bad":"good"):(i===5&&x>=5?"good":"hl")});
-      s+=t(320,104,"compare "+(i===0?7:a[j])+" and "+(i===0?4:a[j+1])+": "+(sw?"wrong order → swap":"OK → leave"),{w:700,size:14,c:sw?"badt":"acc"});
+LVIS[P+"6|3"]=()=>{ const st=[]; let arr=[7,4,8,2,5,3,9];
+  for(let j=0;j<arr.length-1;j++){ const sw=arr[j]>arr[j+1]; st.push([arr.slice(),j,sw]); if(sw){ arr=arr.slice(); [arr[j],arr[j+1]]=[arr[j+1],arr[j]]; } }
+  st.push([arr.slice(),-1,false]);
+  const fr=([a,j,sw],i)=>{ let s=cells(a,50,40,78,{size:17,k:x=>j<0?(x>=6?"good":"hl"):(x===j||x===j+1?(sw?"bad":"good"):"hl")});
+      s+=t(320,104,j<0?"pass 1 done: 9 is in its final place":"compare "+a[j]+" and "+a[j+1]+": "+(sw?"wrong order → swap them":"right order → leave"),{w:700,size:14,c:j<0?"acc":(sw?"badt":"acc")});
       return svg(640,124,s,"Bubble sort"); };
-  return steps("Bubble sort, pass 1 on (7, 4, 8, 2, 5, 3, 9)",st.map((x,i)=>({svg:fr(x,i),cap:i<5?"Compare neighbours left to right; swap if they're in the wrong order.":"End of pass 1: <b>4 7 2 5 3 8 9</b>. The biggest items bubbled to the end; after pass k the last k are in place. Stop after a pass with no swaps."}))); };
+  return steps("Bubble sort, pass 1 on (7, 4, 8, 2, 5, 3, 9)",st.map((x,i)=>({svg:fr(x,i),cap:x[1]>=0?"Each step shows the list <b>before</b> the comparison. Compare neighbours left to right; swap if they're in the wrong order.":"End of pass 1: <b>4 7 2 5 3 8 9</b>. The biggest item (9) is at the end; after pass k the last k are in place. Stop after a pass with no swaps."}))); };
 
 /* L7: merge sort tree */
 LVIS[P+"7|0"]=()=>{ let s=""; const lv=[[["85 24 63 45 17 31 96 50"]],[["85 24 63 45"],["17 31 96 50"]],[["85 24"],["63 45"],["17 31"],["96 50"]],[["24 85"],["45 63"],["17 31"],["50 96"]],[["24 45 63 85"],["17 31 50 96"]],[["17 24 31 45 50 63 85 96"]]];
@@ -2786,7 +2795,7 @@ LVIS[P+"8|5"]=()=>{ const N={A:[40,44],C:[200,44],E:[380,44],G:[480,124],B:[40,2
   const S=[["A",{A:0},"Start: D[A] = 0, everything else ∞"],["A",{A:0,C:5,B:2},"Take A (0): C → 5, B → 2"],["B",{A:0,C:5,B:2,D:5},"Take B (2): D → 2 + 3 = 5; C: 2 + 7 = 9, no change"],["C",{A:0,C:5,B:2,D:5,F:6},"Take C (5): F → 5 + 1 = 6; D: 9, no change"],["D",{A:0,C:5,B:2,D:5,F:6,E:11,G:9},"Take D (5): E → 11, G → 9"],["F",{A:0,C:5,B:2,D:5,F:6,E:10,G:9},"Take F (6): E improves 11 → 10 (6 + 4)"],["G",{A:0,C:5,B:2,D:5,F:6,E:10,G:9},"Take G (9): E: 9 + 3 = 12, no change"],["E",{A:0,C:5,B:2,D:5,F:6,E:10,G:9},"Take E (10): every vertex done"]];
   const order=["A","B","C","D","F","G","E"];
   const fr=(k)=>{ const [cur,Dv,cap]=S[k]; const done=k===0?[]:order.slice(0,Math.min(k,7)); let s="";
-      E.forEach(([a,b,w])=>{ const [x1,y1]=N[a],[x2,y2]=N[b], f=((a==="C"&&b==="F")||(a==="D"&&b==="E"))?0.3:0.5, mx=x1+(x2-x1)*f, my=y1+(y2-y1)*f; s+=`<line x1="${x1+60}" y1="${y1+10}" x2="${x2+60}" y2="${y2+10}" class="ln"/>`+box(mx+60-10,my+10-10,20,20,String(w),{k:"plain",r:10,size:11.5}); });
+      E.forEach(([a,b,w])=>{ const [x1,y1]=N[a],[x2,y2]=N[b], f=((a==="C"&&b==="F")||(a==="D"&&b==="E"))?0.3:(a==="D"&&b==="G"?0.8:0.5), mx=x1+(x2-x1)*f, my=y1+(y2-y1)*f; s+=`<line x1="${x1+60}" y1="${y1+10}" x2="${x2+60}" y2="${y2+10}" class="ln"/>`+box(mx+60-10,my+10-10,20,20,String(w),{k:"plain",r:10,size:11.5}); });
       Object.entries(N).forEach(([n,[x,y]])=>{ const isCur=k>0&&n===cur, isDone=done.includes(n); s+=circ(x+60,y+10,18,n,{k:isCur?"ac":(isDone?"good":"hl"),size:13}); s+=t(x+60,y+10+(y<100?-30:32),"D = "+(Dv[n]===undefined?"∞":Dv[n]),{size:12,w:700,c:isCur?"acc":""}); });
       s+=t(320,266,cap,{w:700,size:13,c:"acc"}); return svg(640,280,s,"Dijkstra trace"); };
   return steps("Dijkstra from A, one step at a time",S.map((_,k)=>({svg:fr(k),cap:k===0?"Every vertex starts at ∞ except the source.":(k<7?"Take the unvisited vertex with the <b>smallest D</b> (green = done). For each neighbour: if D[u] + w(u, v) &lt; D[v], update D[v].":"Final distances from A: B 2, C 5, D 5, F 6, G 9, E 10.")}))); };
