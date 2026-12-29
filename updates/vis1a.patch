@@ -1,0 +1,351 @@
+--- a/index.html
++++ b/index.html
+@@ -365,6 +365,23 @@
+ 
+ .xfer{margin-top:22px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:14px}
+ .xfer textarea{width:100%;min-height:70px;box-sizing:border-box;margin-top:8px;font:12px var(--mono)}
++/* ---------- lesson visuals ---------- */
++figure.vis{margin:4px 0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px 10px}
++figure.vis .vh{font:600 11.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:0 0 8px;display:flex;gap:8px;align-items:center}
++figure.vis .vtag{font:600 10.5px var(--sans);letter-spacing:0;text-transform:none;background:var(--hl-soft);color:var(--ink);border-radius:999px;padding:2px 8px}
++figure.vis svg.vz{width:100%;height:auto;display:block;margin:0 auto}
++figure.vis figcaption{font-size:14px;color:var(--ink);margin-top:8px;line-height:1.5}
++.vctl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
++.vctl .vpos{font:600 12px var(--mono);color:var(--muted)}
++.vf[hidden]{display:none!important}
++svg.vz text{fill:var(--ink);font-family:var(--sans);font-size:13px}
++svg.vz text.m{fill:var(--muted)} svg.vz text.onac{fill:var(--accent-ink)} svg.vz text.acc{fill:var(--accent)} svg.vz text.badt{fill:var(--bad)}
++svg.vz text.lbl{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
++svg.vz .bx{fill:var(--sunk);stroke:var(--line);stroke-width:1.2}
++svg.vz .bx.plain{fill:var(--surface)} svg.vz .bx.ac{fill:var(--accent);stroke:var(--accent)} svg.vz .bx.hl{fill:var(--hl-soft);stroke:var(--hl)}
++svg.vz .bx.good{fill:var(--good-soft);stroke:var(--good)} svg.vz .bx.bad{fill:var(--bad-soft);stroke:var(--bad)}
++svg.vz .ln{stroke:var(--muted);stroke-width:1.6;fill:none} svg.vz .ln.ac{stroke:var(--accent);stroke-width:2} svg.vz .ln.good{stroke:var(--good);stroke-width:2} svg.vz .ln.bad{stroke:var(--bad);stroke-width:2} svg.vz .ln.hl2{stroke:var(--hl);stroke-width:2}
++svg.vz .hd{fill:var(--muted)} svg.vz .hd.ac{fill:var(--accent)} svg.vz .hd.good{fill:var(--good)} svg.vz .hd.bad{fill:var(--bad)} svg.vz .hd.hl2{fill:var(--hl)}
+ </style>
+ 
+ <header class="bar"><div class="wrap">
+@@ -1729,6 +1746,315 @@
+   }).join("");
+   document.querySelectorAll("[data-learn]").forEach(b=>b.onclick=()=>{S.learnLec=+b.dataset.learn;save();renderLesson();});
+ }
++/* ---------- visuals: pictures and step-throughs for lesson sections ---------- */
++const V=(()=>{
++  const e=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
++  const svg=(w,h,inner,label)=>`<svg class="vz" viewBox="0 0 ${w} ${h}" role="img" aria-label="${e(label||"")}" style="max-width:${w}px">${inner}</svg>`;
++  // text: \n makes extra lines
++  const t=(x,y,s,o={})=>{ const lines=String(s).split("\n"), lh=o.lh||16, y0=y-(lines.length-1)*lh/2;
++    return `<text x="${x}" y="${y0}" text-anchor="${o.a||"middle"}" dominant-baseline="central" class="${o.c||""}"${o.size?` style="font-size:${o.size}px"`:""}${o.w?` font-weight="${o.w}"`:""}>${lines.map((l,i)=>`<tspan x="${x}" dy="${i?lh:0}">${e(l)}</tspan>`).join("")}</text>`; };
++  // box: kind = "" | "ac" (accent) | "hl" (highlight) | "good" | "bad" | "plain"
++  const box=(x,y,w,h,s,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??8}" class="bx ${o.k||""}"/>`+(s!==""&&s!=null?t(x+w/2,y+h/2,s,{c:o.k==="ac"?"onac":(o.tc||""),size:o.size,w:o.w??600,lh:o.lh}):"");
++  const ar=(x1,y1,x2,y2,o={})=>{ const a=Math.atan2(y2-y1,x2-x1), L=9, W=4.5, c=o.k||"";
++    const p=(dx,dy)=>`${(x2-L*Math.cos(a)+dy*Math.sin(a)).toFixed(1)},${(y2-L*Math.sin(a)-dy*Math.cos(a)).toFixed(1)}`;
++    let s=`<line x1="${x1}" y1="${y1}" x2="${(x2-L*0.8*Math.cos(a)).toFixed(1)}" y2="${(y2-L*0.8*Math.sin(a)).toFixed(1)}" class="ln ${c}"${o.dash?' stroke-dasharray="5 4"':""}/>`+
++      `<polygon points="${x2},${y2} ${p(0,W)} ${p(0,-W)}" class="hd ${c}"/>`;
++    if(o.both){ s+=`<polygon points="${x1},${y1} ${(x1+L*Math.cos(a)+W*Math.sin(a)).toFixed(1)},${(y1+L*Math.sin(a)-W*Math.cos(a)).toFixed(1)} ${(x1+L*Math.cos(a)-W*Math.sin(a)).toFixed(1)},${(y1+L*Math.sin(a)+W*Math.cos(a)).toFixed(1)}" class="hd ${c}"/>`; }
++    if(o.l!=null){ const mx=(x1+x2)/2+(o.dx||0), my=(y1+y2)/2+(o.dy??-10); s+=t(mx,my,o.l,{c:"lbl "+(o.lc||""),size:o.size||12.5,a:o.la}); }
++    return s; };
++  const ln=(x1,y1,x2,y2,o={})=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="ln ${o.k||""}"${o.dash?' stroke-dasharray="5 4"':""}/>`;
++  const circ=(x,y,r,s,o={})=>`<circle cx="${x}" cy="${y}" r="${r}" class="bx ${o.k||""}"/>`+(s!=null?t(x,y,s,{c:o.k==="ac"?"onac":"",w:600,size:o.size}):"");
++  const fig=(title,body,cap)=>`<figure class="vis"><div class="vh">${e(title)}</div>${body}${cap?`<figcaption>${cap}</figcaption>`:""}</figure>`;
++  let sid=0;
++  const steps=(title,frames)=>{ const id="vs"+(++sid);
++    return `<figure class="vis vstep" id="${id}"><div class="vh">${e(title)} <span class="vtag">step through</span></div>`+
++      frames.map((f,i)=>`<div class="vf" data-i="${i}" ${i?"hidden":""}>${f.svg}<figcaption>${f.cap}</figcaption></div>`).join("")+
++      `<div class="vctl"><button class="btn ghost sm" type="button" data-vs="${id}" data-d="-1" disabled>← Back</button><span class="vpos">Step 1 of ${frames.length}</span><button class="btn sm" type="button" data-vs="${id}" data-d="1">Next →</button></div></figure>`; };
++  // a header-format grid: rows of [label, bits] filling 32 bits per row
++  const header=(rows,o={})=>{ const W=o.w||600, x0=o.x||20, rh=o.rh||34, y0=o.y||26; let s=t(x0,12,"0",{a:"start",c:"m",size:11})+t(x0+W,12,"31",{a:"end",c:"m",size:11})+t(x0+W/2,12,"32 bits",{c:"m",size:11});
++    rows.forEach((r,ri)=>{ let x=x0; r.forEach(([lab,bits,k])=>{ const w=W*bits/32; s+=box(x,y0+ri*rh,w,rh-4,lab,{k:k||"",r:4,size:bits<6?11:12.5}); x+=w; }); });
++    return svg(W+x0*2,y0+rows.length*rh+4,s,o.label); };
++  return {svg,t,box,ar,ln,circ,fig,steps,header,e};
++})();
++document.addEventListener("click",ev=>{ const b=ev.target.closest("[data-vs]"); if(!b) return;
++  const f=document.getElementById(b.dataset.vs); if(!f) return; const fr=[...f.querySelectorAll(".vf")];
++  let i=fr.findIndex(x=>!x.hidden); i=Math.max(0,Math.min(fr.length-1,i+(+b.dataset.d)));
++  fr.forEach((x,j)=>x.hidden=j!==i); const [bk,nx]=f.querySelectorAll("[data-vs]");
++  bk.disabled=i===0; nx.disabled=i===fr.length-1; f.querySelector(".vpos").textContent="Step "+(i+1)+" of "+fr.length; });
++const LVIS={};
++function visInto(L,i,body){ const f=LVIS[M().id+"|"+L.n+"|"+i]; if(!f) return body;
++  let html=""; try{ html=typeof f==="function"?f():f; }catch(err){ return body; }
++  const k=body.startsWith('<div class="big">')?body.indexOf("</div>")+6:0;
++  return body.slice(0,k)+html+body.slice(k); }
++
++/* ---------- CS2605 networks visuals ---------- */
++(()=>{ const {svg,t,box,ar,ln,circ,fig,steps,header}=V; const P="cs2605|";
++
++/* L1 s2: encapsulation, step by step */
++LVIS[P+"201|1"]=()=>{ const L=["Application","Transport","Network","Link","Physical"], U=["message","segment","datagram","frame","bits"];
++  const fr=(k)=>{ let s=""; L.forEach((n,i)=>{ s+=box(16,16+i*50,150,40,n,{k:i===k?"ac":""}); });
++    for(let i=0;i<=Math.min(k,3);i++){ const y=16+i*50;
++      s+=t(296,y+20,U[i],{a:"end",c:"m",size:12.5});
++      s+=box(470,y,150,40,"M (data)",{k:"plain"});
++      if(i>=1) s+=box(418,y,50,40,"Ht",{k:"hl"});
++      if(i>=2) s+=box(366,y,50,40,"Hn",{k:"hl"});
++      if(i>=3) s+=box(314,y,50,40,"Hl",{k:"hl"});
++      if(i>0) s+=ar(560,y-8,560,y+1,{k:"ac"}); }
++    if(k===4){ const y=16+4*50; s+=t(296,y+20,"bits",{a:"end",c:"m",size:12.5}); s+=box(314,y,306,40,"0110 1011 0010 1110 0101 …",{k:"plain",w:500}); s+=ar(560,y-8,560,y+1,{k:"ac"}); }
++    s+=ar(176,36+k*50,236,36+Math.min(k,4)*50,{k:"ac",dash:true});
++    return svg(640,270,s,"Encapsulation down the five-layer stack"); };
++  const caps=["The <b>application</b> creates a <b>message</b> M (for example an HTTP request).",
++    "The <b>transport</b> layer adds its header Ht: now it's a <b>segment</b>. Ht holds the port numbers.",
++    "The <b>network</b> layer adds Hn: now it's a <b>datagram</b>. Hn holds the source and destination IP addresses.",
++    "The <b>link</b> layer adds Hl: now it's a <b>frame</b>, ready for the next hop (e.g. Ethernet or WiFi).",
++    "The <b>physical</b> layer sends the frame as <b>bits on the wire</b>. At the receiver, each layer strips its own header going back up."];
++  const dev=()=>{ let s=""; const col=(x,n,title)=>{ const L=["App","Transport","Network","Link","Physical"]; let r=t(x+45,14,title,{w:700,size:13});
++      L.slice(5-n).forEach((l,i)=>{ r+=box(x,26+(5-n+i)*34,90,30,l,{k:"",size:12}); }); return r; };
++    s+=col(10,5,"Host")+col(190,2,"Switch")+col(370,3,"Router")+col(540,5,"Host");
++    s+=ar(100,177,190,177,{k:"ac"})+ar(280,177,370,177,{k:"ac"})+ar(460,177,540,177,{k:"ac"});
++    s+=t(235,215,"works up to the LINK layer",{c:"m",size:12})+t(415,215,"works up to the NETWORK layer",{c:"m",size:12});
++    return svg(640,230,s,"Which layers switches and routers use"); };
++  return steps("Encapsulation",[0,1,2,3,4].map(k=>({svg:fr(k),cap:caps[k]})).concat([{svg:dev(),cap:"On the way, a <b>switch</b> only opens the frame up to the link layer; a <b>router</b> opens it up to the network layer to read the destination IP. Only the two hosts use all five layers."}])); };
++
++/* L1 s3: client-server vs P2P */
++LVIS[P+"201|2"]=()=>{ let s="";
++  s+=t(150,14,"Client-server",{w:700,size:14});
++  s+=box(80,95,140,46,"Server\nalways on, fixed IP",{k:"ac",size:11.5,lh:14});
++  [[30,40],[270,40],[30,200],[270,200]].forEach(([x,y],i)=>{ s+=box(x-25,y-15,50,30,"client",{size:11.5}); s+=ar(x+(x<150?25:-25),y+(y<100?15:-15),x<150?95:205,y<100?95:141,{both:true}); });
++  s+=t(150,248,"Clients talk only to the server,\nnever directly to each other",{c:"m",size:12});
++  s+=ln(320,10,320,260,{dash:true});
++  s+=t(490,14,"Peer-to-peer (P2P)",{w:700,size:14});
++  const pts=[[490,55],[585,110],[550,210],[430,210],[395,110]];
++  [[0,1],[1,2],[2,3],[3,4],[4,0],[0,2],[1,3],[1,4]].forEach(([a,b])=>{ s+=ln(pts[a][0],pts[a][1],pts[b][0],pts[b][1]); });
++  pts.forEach(([x,y])=>{ s+=circ(x,y,24,"peer",{k:"hl",size:11.5}); });
++  s+=t(490,248,"No always-on server: each peer\nboth requests and provides service",{c:"m",size:12});
++  return fig("Two ways to build an app",svg(640,270,s,"Client-server vs peer-to-peer"),"P2P scales itself (new peers bring new capacity), but peers come and go and change IP addresses."); };
++
++/* L1 s4: sockets */
++LVIS[P+"201|3"]=()=>{ let s="";
++  const host=(x,title,ip,port,role)=>{ let r=box(x,10,200,250,"",{k:"plain",r:12})+t(x+100,28,title,{w:700,size:13.5});
++    r+=box(x+20,44,160,40,role,{k:"ac"});
++    r+=`<rect x="${x+70}" y="96" width="60" height="34" rx="3" class="bx hl"/>`+t(x+100,113,"socket",{w:600,size:12});
++    r+=box(x+20,142,160,62,"Transport → Network\n→ Link → Physical\n(controlled by the OS)",{size:11.5,lh:15,w:500});
++    r+=t(x+100,228,"IP "+ip,{size:12,w:600})+t(x+100,245,"port "+port,{size:12,c:"acc",w:700});
++    return r; };
++  s+=host(10,"Host A","10.0.2.5","37532","Client process")+host(430,"Host B","10.0.2.254","80 (HTTP)","Server process");
++  s+=`<ellipse cx="320" cy="172" rx="88" ry="40" class="bx"/>`+t(320,172,"the Internet",{c:"m",w:600});
++  s+=ar(190,172,232,172,{k:"ac"})+ar(408,172,450,172,{k:"ac"});
++  s+=ar(190,64,450,64,{k:"ac",dash:true,l:"messages (what the app sees)",dy:-12});
++  s+=ar(100,88,100,95,{k:"ac"})+ar(520,130,520,137,{k:"ac"});
++  return fig("A socket is a door",svg(640,270,s,"Processes talking through sockets"),"The app developer controls everything above the door; the OS controls everything below it. A process is found by <b>IP address + port number</b>: the IP finds the host, the port finds the process on it."); };
++
++/* L1 s5: TCP vs UDP services */
++LVIS[P+"201|4"]=()=>{ let s=""; const rows=["Reliable delivery","Flow control","Congestion control","Connection setup","Timing guarantee","Throughput guarantee","Security (encryption)"];
++  const tcp=[1,1,1,1,0,0,0], udp=[0,0,0,0,0,0,0];
++  s+=t(250,16,"TCP",{w:700,size:14})+t(380,16,"UDP",{w:700,size:14});
++  rows.forEach((r,i)=>{ const y=42+i*32; s+=t(20,y,r,{a:"start",size:13});
++    s+=box(215,y-12,70,24,tcp[i]?"✓ yes":"✗ no",{k:tcp[i]?"good":"bad",size:12,r:6});
++    s+=box(345,y-12,70,24,udp[i]?"✓ yes":"✗ no",{k:udp[i]?"good":"bad",size:12,r:6}); });
++  s+=box(450,30,175,100,"Needs 100% reliability\nfile transfer, web, email\n→ TCP",{k:"hl",size:12,lh:16,w:500});
++  s+=box(450,142,175,100,"Needs low delay, can\nlose a little: telephony,\ngames → often UDP",{k:"hl",size:12,lh:16,w:500});
++  s+=t(320,272,"Neither gives timing, throughput or security. For security, apps add TLS/SSL on top of TCP.",{c:"m",size:12});
++  return fig("What TCP and UDP give you",svg(640,285,s,"TCP and UDP services compared"),""); };
++
++/* L2 s1: HTTP basics */
++LVIS[P+"202|0"]=()=>{ let s="";
++  s+=box(10,20,150,70,"Browser\n(HTTP client)",{k:"ac"})+box(480,20,150,70,"Web server\n(HTTP server, port 80)",{k:"ac",size:12});
++  s+=ar(160,40,480,40,{k:"ac",l:"HTTP request: GET /index.html",dy:-12});
++  s+=ar(480,72,160,72,{k:"ac",l:"HTTP response: 200 OK + the file",dy:14});
++  s+=t(320,112,"over TCP · the server is STATELESS (it remembers nothing about past requests)",{c:"m",size:12});
++  s+=box(160,150,130,56,"index.html\n(base file)",{k:"hl",size:12});
++  ["logo.jpg","photo.jpg","app.js"].forEach((n,i)=>{ s+=box(390,136+i*32,110,26,n,{size:11.5}); s+=ar(290,178,390,149+i*32,{dash:true}); });
++  s+=t(320,250,"A page = a base HTML file that references other objects; each object has its own URL",{c:"m",size:12});
++  return fig("The web: request and response",svg(640,265,s,"HTTP request and response"),""); };
++
++/* L2 s2: non-persistent vs persistent */
++LVIS[P+"202|1"]=()=>{ const tl=(x,title,evs,total)=>{ let s=t(x+110,14,title,{w:700,size:13.5})+t(x+30,32,"client",{c:"m",size:12})+t(x+190,32,"server",{c:"m",size:12});
++      s+=ln(x+30,42,x+30,250)+ln(x+190,42,x+190,250);
++      evs.forEach(([y1,y2,dir,l,k])=>{ s+=dir>0?ar(x+30,y1,x+190,y2,{k,l,size:11.5,dy:-7}):ar(x+190,y1,x+30,y2,{k,l,size:11.5,dy:-7}); });
++      s+=t(x+110,265,total,{w:700,size:12.5,c:"acc"}); return s; };
++  let s=tl(0,"Non-persistent (per object)",[[50,70,1,"SYN",""],[72,92,-1,"SYNACK",""],[96,116,1,"ACK + GET",""],[118,150,-1,"file",""],[160,180,1,"SYN (next object)","bad"],[182,202,-1,"SYNACK","bad"],[206,226,1,"ACK + GET","bad"],[228,248,-1,"file","bad"]],"≈ 2 RTT + transmit, for EVERY object");
++  s+=ln(320,10,320,270,{dash:true});
++  s+=tl(400,"Persistent",[[50,70,1,"SYN",""],[72,92,-1,"SYNACK",""],[96,116,1,"ACK + GET",""],[118,150,-1,"file",""],[160,180,1,"GET (same connection)","good"],[182,214,-1,"file","good"],[220,240,1,"GET","good"]],"after the first: ≈ 1 RTT per object");
++  return fig("Why persistent HTTP is faster",svg(640,280,s,"Non-persistent vs persistent HTTP timelines"),"Base HTML + 10 JPEGs: non-persistent opens <b>11</b> TCP connections, persistent opens <b>1</b>."); };
++
++/* L2 s3: message format */
++LVIS[P+"202|2"]=()=>{ const row=(y,txt,lab,k)=>box(10,y,360,26,txt,{k:k||"plain",r:4,size:12.5,w:500})+ar(380,y+13,400,y+13,{})+t(408,y+13,lab,{a:"start",size:12.5}); let s="";
++  s+=t(10,12,"Request",{a:"start",w:700,size:13.5});
++  s+=row(22,"GET /index.html HTTP/1.1\\r\\n","request line: method, URL, version","hl")+row(52,"Host: www.freebsd.org\\r\\n","header lines")+row(82,"Accept-Language: en\\r\\n","")+row(112,"\\r\\n","blank line = end of headers","ac");
++  s+=t(10,160,"Response",{a:"start",w:700,size:13.5});
++  s+=row(170,"HTTP/1.1 200 OK\\r\\n","status line: version, code, phrase","hl")+row(200,"Last-Modified: …\\r\\n","header lines")+row(230,"\\r\\n","blank line","ac")+row(260,"<html> … the data … </html>","body: the object itself");
++  return fig("How an HTTP message is laid out",svg(640,295,s,"HTTP request and response format"),"Every line ends with <code>\\r\\n</code> (carriage return, line feed). Codes: <b>200 OK</b>, 301 Moved Permanently, 400 Bad Request, <b>404 Not Found</b>, 505 Version Not Supported."); };
++
++/* L2 s5: email */
++LVIS[P+"202|4"]=()=>{ let s="";
++  s+=box(5,50,100,52,"Alice's\nuser agent",{k:"ac",size:12.5})+box(150,50,110,52,"Alice's\nmail server",{size:12.5})+box(320,50,110,52,"Bob's\nmail server",{size:12.5})+box(535,50,100,52,"Bob's\nuser agent",{k:"ac",size:12.5});
++  s+=ar(105,76,150,76,{k:"ac",l:"SMTP",dy:-14})+ar(260,76,320,76,{k:"ac",l:"SMTP",dy:-14})+ar(535,76,430,76,{k:"hl2",l:"POP3 / IMAP / HTTP",dy:-14,size:11.5});
++  s+=t(205,120,"queue (outgoing)",{c:"m",size:11.5})+t(375,120,"Bob's mailbox",{c:"m",size:11.5});
++  s+=box(90,150,240,40,"PUSH: SMTP, TCP port 25",{k:"hl",size:12.5})+box(360,150,270,40,"PULL: mail access protocol",{k:"hl",size:12.5});
++  s+=t(320,18,"Three phases of an SMTP transfer: handshake → transfer → close",{c:"m",size:12});
++  return fig("Alice emails Bob",svg(640,205,s,"Email path from Alice to Bob"),"SMTP can only <b>push</b>. Bob's user agent has to <b>pull</b> his mail from his own server with POP3, IMAP or HTTP (webmail)."); };
++
++/* L2 s6: POP3 phases */
++LVIS[P+"202|5"]=()=>{ let s="";
++  [["1. Authorisation","username + password"],["2. Transaction","retrieve messages, mark /\nunmark for deletion, stats"],["3. Update","after QUIT, the server\ndeletes marked messages"]].forEach(([h,b],i)=>{ const x=10+i*215; s+=box(x,20,190,40,h,{k:"ac"})+box(x,64,190,70,b,{size:12,lh:16,w:500}); if(i<2) s+=ar(x+192,40,x+213,40,{k:"ac"}); });
++  s+=box(10,160,300,60,"IMAP: more features, e.g. folders,\nmessages stay on the server",{k:"hl",size:12,lh:16});
++  s+=box(330,160,300,60,"HTTP: webmail\n(Gmail, Hotmail, Yahoo)",{k:"hl",size:12,lh:16});
++  return fig("POP3 in three phases",svg(640,235,s,"POP3 phases"),""); };
++
++/* L3 s1: transport vs network */
++LVIS[P+"203|0"]=()=>{ let s=""; const col=(x,n,title)=>{ const L=["Application","Transport","Network","Link","Physical"]; let r=t(x+60,14,title,{w:700,size:13});
++    L.slice(5-n).forEach((l,i)=>{ r+=box(x,26+(5-n+i)*34,120,30,l,{k:(l==="Transport"?"ac":""),size:12}); }); return r; };
++  s+=col(10,5,"Host A")+col(260,3,"Router")+col(510,5,"Host B");
++  s+=ar(130,75,510,75,{k:"ac",both:true,l:"transport: process ↔ process (logical)",dy:-10});
++  s+=ar(130,109,260,109,{both:true})+ar(380,109,510,109,{both:true});
++  s+=t(320,215,"network layer: host ↔ host, hop by hop",{c:"m",size:12.5});
++  s+=t(320,235,"Routers have NO transport layer: TCP and UDP run only in the end systems",{c:"m",size:12.5});
++  return fig("Who talks to whom",svg(640,250,s,"Transport is end to end"),""); };
++
++/* L3 s2: demultiplexing */
++LVIS[P+"203|1"]=()=>{ const srv=(x,title,socks,arrows,cap)=>{ let s=t(x+150,14,title,{w:700,size:13.5})+box(x+170,36,130,170,"",{k:"plain",r:10})+t(x+235,52,"Server :80",{w:700,size:12.5});
++      socks.forEach((l,i)=>{ s+=box(x+182,68+i*44,106,34,l,{k:"hl",size:11.5}); });
++      arrows.forEach(([y,l,si])=>{ s+=box(x,y-14,120,28,l,{size:11.5,w:500}); s+=ar(x+120,y,x+182,85+si*44,{k:"ac"}); });
++      s+=t(x+150,224,cap,{c:"m",size:11.5}); return s; };
++  let s=srv(0,"UDP: 2-tuple",["one socket\n(dest IP, 80)"],[[70,"from A :5000",0],[120,"from B :7000",0],[170,"from C :5000",0]],"all three go to the SAME socket");
++  s+=ln(320,10,320,240,{dash:true});
++  s+=srv(325,"TCP: 4-tuple",["A:5000 → :80","B:7000 → :80","C:5000 → :80"],[[70,"from A :5000",0],[120,"from B :7000",1],[170,"from C :5000",2]],"each connection gets its OWN socket");
++  return fig("Demultiplexing: which socket gets the segment?",svg(640,240,s,"UDP vs TCP demultiplexing"),"UDP looks only at <b>destination IP + port</b>. TCP looks at <b>source IP, source port, destination IP, destination port</b>, which is how a web server tells its clients apart."); };
++
++/* L3 s3: UDP header */
++LVIS[P+"203|2"]=()=>fig("The UDP segment",header([[["source port",16],["destination port",16]],[["length",16],["checksum",16]],[["application data (message)",32,"plain"]]],{label:"UDP header"}),"Just <b>4 fields, 8 bytes</b> (each field 16 bits). Length = header + data in bytes. Checksum: the receiver adds up the 16-bit words; if the result isn't all 1s, there's an error.");
++
++/* L4 s1: TCP connection */
++LVIS[P+"204|0"]=()=>{ let s="";
++  s+=box(10,40,170,120,"",{k:"plain",r:12})+t(95,58,"Host A",{w:700})+box(25,72,140,30,"send buffer",{k:"hl",size:12})+box(25,110,140,30,"receive buffer",{k:"hl",size:12});
++  s+=box(460,40,170,120,"",{k:"plain",r:12})+t(545,58,"Host B",{w:700})+box(475,72,140,30,"receive buffer",{k:"hl",size:12})+box(475,110,140,30,"send buffer",{k:"hl",size:12});
++  s+=ar(165,87,475,87,{k:"ac",l:"data A → B",dy:-10})+ar(475,125,165,125,{k:"ac",l:"data B → A (at the same time)",dy:14});
++  s+=circ(280,200,16,"R",{size:12})+circ(360,200,16,"R",{size:12})+t(320,232,"routers in between keep NO connection state",{c:"m",size:12});
++  s+=t(320,16,"point-to-point: exactly one sender and one receiver · full-duplex",{c:"m",size:12});
++  return fig("A TCP connection",svg(640,245,s,"TCP connection between two hosts"),""); };
++
++/* L4 s2: TCP header */
++LVIS[P+"204|1"]=()=>fig("The TCP segment header",header([[["source port",16],["destination port",16]],[["sequence number",32,"hl"]],[["acknowledgement number",32,"hl"]],[["hdr len",4],["unused",6],["flags",6],["receive window",16,"hl"]],[["checksum",16],["urgent pointer",16]],[["options (variable)",32,"plain"]],[["application data",32,"plain"]]],{label:"TCP header"}),"Usually <b>20 bytes</b>. The highlighted fields are what TCP adds over UDP: <b>sequence and ACK numbers</b> for reliable delivery, <b>receive window</b> for flow control. Flags include SYN, ACK, FIN, RST.");
++
++/* L4 s3: seq and ack, step by step */
++LVIS[P+"204|2"]=()=>{ const fr=(k)=>{ let s=t(320,14,"500,000-byte file, MSS = 1000 bytes → 500 segments",{c:"m",size:12});
++      for(let i=0;i<6;i++){ const x=20+i*100; s+=box(x,30,96,40,i<5?"seq "+(i*1000):"…",{k:i<k?"good":(i===k?"ac":""),size:12}); s+=t(x+48,82,i<5?"bytes "+(i*1000)+"–"+(i*1000+999):"",{c:"m",size:10.5}); }
++      s+=t(40,120,"A",{w:700})+t(600,120,"B",{w:700})+ln(40,132,40,284)+ln(600,132,600,284);
++      if(k>=1) s+=ar(40,145,600,165,{k:"ac",l:"seq = 0 (1000 bytes)",size:12});
++      if(k>=1) s+=ar(600,180,40,200,{k:"good",l:"ACK = 1000  (\"next I want byte 1000\")",size:12,dy:-9});
++      if(k>=2) s+=ar(40,222,600,242,{k:"ac",l:"seq = 1000",size:12});
++      if(k>=2) s+=ar(600,257,40,277,{k:"good",l:"ACK = 2000",size:12,dy:-9});
++      return svg(640,290,s,"Sequence and ACK numbers"); };
++  return steps("Sequence and ACK numbers",[{svg:fr(0),cap:"TCP numbers <b>bytes</b>, not segments. Each segment's sequence number = the number of its <b>first byte</b>: 0, 1000, 2000…"},
++    {svg:fr(1),cap:"A sends the first segment (seq 0, bytes 0–999). B replies <b>ACK 1000</b>: the ACK is the <b>next byte B expects</b>."},
++    {svg:fr(2),cap:"Next segment: seq 1000 → ACK 2000. ACKs are <b>cumulative</b>: ACK 2000 means \"I have every byte before 2000\"."}]); };
++
++/* L4 s4: timeout vs fast retransmit */
++LVIS[P+"204|3"]=()=>{ const tl=(x,title,evs,foot)=>{ let s=t(x+140,14,title,{w:700,size:13.5})+t(x+30,32,"sender",{c:"m",size:12})+t(x+250,32,"receiver",{c:"m",size:12})+ln(x+30,42,x+30,265)+ln(x+250,42,x+250,265);
++      evs.forEach(e=>{ if(e.lost){ s+=ln(x+30,e.y,x+140,e.y+12,{k:"bad"})+t(x+150,e.y+12,"✗",{c:"badt",w:700,size:16})+t(x+90,e.y-4,e.l,{size:11.5,c:"lbl"}); }
++        else if(e.note){ s+=t(x+e.nx,e.y,e.note,{size:11.5,c:e.c||"m",a:"start"}); }
++        else s+=e.d>0?ar(x+30,e.y,x+250,e.y+16,{k:e.k||"",l:e.l,size:11.5,dy:-7}):ar(x+250,e.y,x+30,e.y+16,{k:e.k||"",l:e.l,size:11.5,dy:-7}); });
++      s+=t(x+140,282,foot,{w:700,size:12,c:"acc"}); return s; };
++  let s=tl(0,"Lost segment → timeout",[{y:50,d:1,l:"seq 100"},{y:80,lost:1,l:"seq 120"},{y:110,d:-1,l:"ACK 120",k:""},{y:150,note:"⏱ timer runs out",nx:36,c:"badt"},{y:180,d:1,l:"resend seq 120",k:"ac"},{y:215,d:-1,l:"ACK 140",k:"good"}],"waits for the whole timeout");
++  s+=ln(320,10,320,290,{dash:true});
++  s+=tl(330,"Fast retransmit",[{y:50,lost:1,l:"seq 100"},{y:72,d:1,l:"seq 120"},{y:90,d:-1,l:"ACK 100 (dup 1)"},{y:112,d:1,l:"seq 140"},{y:130,d:-1,l:"ACK 100 (dup 2)"},{y:152,d:1,l:"seq 160"},{y:170,d:-1,l:"ACK 100 (dup 3)",k:"bad"},{y:205,d:1,l:"resend seq 100 now",k:"ac"}],"3 duplicate ACKs → resend early");
++  return fig("How TCP recovers from loss",svg(640,295,s,"Timeout vs fast retransmit"),"A <b>duplicate ACK</b> means the receiver saw a gap. After <b>3 duplicate ACKs</b> the sender resends the missing segment without waiting for its timer."); };
++
++/* L4 s5: flow control buffer */
++LVIS[P+"204|4"]=()=>{ let s=""; const x0=20, W=600, sc=W/4096;
++  s+=t(320,14,"Receive buffer, RcvBuffer = 4096 bytes",{w:700,size:13});
++  s+=`<rect x="${x0}" y="34" width="${W}" height="50" rx="6" class="bx plain"/>`;
++  s+=box(x0,34,1000*sc,50,"already read\nby the app",{k:"",size:11.5,r:6,lh:14});
++  s+=box(x0+1000*sc,34,2000*sc,50,"stored, not yet read: 2000",{k:"hl",size:12.5,r:0});
++  s+=box(x0+3000*sc,34,1096*sc,50,"",{k:"good",r:6});
++  s+=t(x0+3000*sc+ (1096*sc)/2, 59, "free",{w:700});
++  s+=ar(x0+1000*sc,110,x0+1000*sc,88,{})+t(x0+1000*sc,122,"LastByteRead = 1000",{size:12});
++  s+=ar(x0+3000*sc,110,x0+3000*sc,88,{})+t(x0+3000*sc,122,"LastByteRcvd = 3000",{size:12});
++  s+=box(110,150,420,60,"rwnd = RcvBuffer − (LastByteRcvd − LastByteRead)\n= 4096 − (3000 − 1000) = 2096 bytes free",{k:"ac",size:13,lh:19});
++  s+=t(320,232,"The receiver puts rwnd in the receive-window field, so the sender never sends more than will fit",{c:"m",size:12});
++  return fig("Flow control: don't overflow the receiver",svg(640,245,s,"Receive buffer and rwnd"),""); };
++
++/* L4 s6: handshake and teardown, step by step */
++LVIS[P+"204|5"]=()=>{ const fr=(k)=>{ let s=t(70,18,"client",{w:700})+t(570,18,"server",{w:700})+ln(70,30,70,282)+ln(570,30,570,282);
++      const ev=[[1,"SYN=1, seq = client_isn"],[-1,"SYNACK: SYN=1, seq = server_isn, ack = client_isn+1"],[1,"ACK: SYN=0, ack = server_isn+1 (may carry data)"],[1,"FIN"],[-1,"ACK"],[-1,"FIN"],[1,"ACK"]];
++      ev.forEach(([d,l],i)=>{ if(i>k) return; const y=40+i*31+(i>=3?30:0), kk=i===k?"ac":"";
++        s+=d>0?ar(70,y,570,y+20,{k:kk,l,size:11.5,dy:-7}):ar(570,y,70,y+20,{k:kk,l,size:11.5,dy:-7}); });
++      if(k>=2) s+=t(320,148,"— connection open: data flows both ways —",{c:"m",size:11.5});
++      return svg(640,290,s,"TCP handshake and teardown"); };
++  const caps=["<b>1. SYN</b>: the client picks a random starting sequence number (client_isn). No data yet.",
++    "<b>2. SYNACK</b>: the server picks its own server_isn, ACKs client_isn+1, and allocates buffers and variables.",
++    "<b>3. ACK</b>: the client ACKs server_isn+1 and allocates its buffers. SYN is now 0, and this segment may carry data.",
++    "<b>Closing</b>: the client sends FIN…","…the server ACKs it…","…the server sends its own FIN…","…and the client ACKs. Both sides then free their resources."];
++  return steps("Opening and closing a TCP connection",caps.map((c,i)=>({svg:fr(i),cap:c}))); };
++
++/* L4 s7: AIMD sawtooth */
++LVIS[P+"204|6"]=()=>{ let s=""; const x0=50,y0=220,sx=17,sy=11;
++  s+=ln(x0,y0,620,y0)+ln(x0,y0,x0,20)+t(335,245,"time (RTTs)",{c:"m",size:12})+`<text x="18" y="120" transform="rotate(-90 18 120)" text-anchor="middle" class="m" style="font-size:12px">cwnd (MSS)</text>`;
++  const pts=[]; let c=8; for(let r=0;r<=32;r++){ pts.push([r,c]); if(c>=16){ c=c/2; pts.push([r,c]); } c+=1; }
++  s+=`<polyline points="${pts.map(([r,v])=>(x0+r*sx)+","+(y0-v*sy)).join(" ")}" class="ln ac" style="stroke-width:2.5"/>`;
++  pts.filter((p,j)=>j&&pts[j-1][0]===p[0]).forEach(([r])=>{ s+=t(x0+r*sx,y0-16*sy-12,"loss",{c:"badt",size:11.5,w:700}); });
++  s+=t(x0+20,y0-34,"↗ additive increase: +1 MSS each RTT",{size:12,c:"acc",w:600,a:"start"})+t(x0+300,y0-34,"↓ multiplicative decrease: halve on loss",{size:12,c:"badt",w:600,a:"start"});
++  return fig("Congestion control: the sawtooth",svg(640,255,s,"AIMD sawtooth"),"TCP keeps probing for more bandwidth (+1 MSS per RTT) and backs off hard (halves cwnd) when it sees loss. The sender may have at most <b>min(cwnd, rwnd)</b> bytes unacknowledged."); };
++
++/* L5 s1: inside a router */
++LVIS[P+"205|0"]=()=>{ let s="";
++  s+=box(150,10,340,54,"Routing processor (CONTROL plane)\nruns routing algorithms → builds the forwarding table",{k:"hl",size:12,lh:16});
++  [0,1,2].forEach(i=>{ s+=box(20,90+i*50,120,38,"input port "+(i+1),{size:12}); s+=box(500,90+i*50,120,38,"output port "+(i+1),{size:12}); });
++  s+=box(220,90,200,138,"switching fabric\n(DATA plane)\nlook up dest IP in\nforwarding table → port",{k:"ac",size:12,lh:16});
++  s+=ar(140,109,220,109,{k:"ac"})+ar(420,209,500,209,{k:"ac"})+ar(320,64,320,90,{dash:true,l:"installs table",dx:46,dy:0});
++  s+=t(320,252,"Forwarding: one router, nanoseconds, in hardware · Routing: whole network, milliseconds+",{c:"m",size:12});
++  return fig("Forwarding vs routing inside a router",svg(640,265,s,"Router data and control planes"),""); };
++
++/* L5 s2: least-cost path on the lecture graph */
++LVIS[P+"205|1"]=()=>{ const N={u:[70,140],v:[220,50],x:[220,230],w:[400,50],y:[400,230],z:[560,140]};
++  const E=[["u","v",2],["u","x",1],["v","x",2],["v","w",3],["x","w",3],["x","y",1],["w","y",1],["w","z",5],["y","z",2]];
++  const fr=(path,cap)=>{ let s=""; const on=(a,b)=>{ for(let i=0;i<path.length-1;i++){ if((path[i]===a&&path[i+1]===b)||(path[i]===b&&path[i+1]===a)) return true; } return false; };
++      E.forEach(([a,b,c])=>{ const [x1,y1]=N[a],[x2,y2]=N[b], k=on(a,b)?"ac":""; s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="ln ${k}" style="stroke-width:${k?4:1.6}"/>`; s+=box((x1+x2)/2-11,(y1+y2)/2-11,22,22,String(c),{k:"plain",r:11,size:12}); });
++      Object.entries(N).forEach(([n,[x,y]])=>{ s+=circ(x,y,22,n,{k:path.includes(n)?"ac":"hl",size:15}); });
++      s+=t(320,272,cap,{w:700,size:13,c:"acc"}); return svg(640,285,s,"Graph of routers"); };
++  return steps("Find the least-cost path from u to z",[
++    {svg:fr([],"G = (N, E): routers are nodes, links are edges with costs"),cap:"The lecture's graph: N = {u, v, w, x, y, z}. Each link has a cost, e.g. <b>c(w, z) = 5</b> (the other costs here are an example)."},
++    {svg:fr(["u","v","w","z"],"u → v → w → z: 2 + 3 + 5 = 10"),cap:"Cost of a path = <b>sum of its link costs</b>. This path costs 10."},
++    {svg:fr(["u","x","y","z"],"u → x → y → z: 1 + 1 + 2 = 4  ✓ least cost"),cap:"This path costs only 4, so it's the least-cost path. A <b>link-state</b> algorithm (OSPF) works this out with the full topology; <b>distance-vector</b> (RIP) gets there by swapping info with neighbours."}]); };
++
++/* L5 s3: IPv4 header */
++LVIS[P+"205|2"]=()=>fig("The IPv4 datagram header",header([[["ver",4],["hdr len",4],["type of service",8],["datagram length (bytes)",16]],[["16-bit identifier",16,"hl"],["flags",3,"hl"],["fragment offset",13,"hl"]],[["TTL",8,"ac"],["protocol",8,"ac"],["header checksum",16]],[["32-bit source IP address",32]],[["32-bit destination IP address",32]],[["options (rare)",32,"plain"]],[["data (usually a TCP or UDP segment)",32,"plain"]]],{label:"IPv4 header"}),"<b>20 bytes</b> without options. Yellow = fragmentation fields. <b>TTL</b> counts down each hop so packets can't loop forever. <b>Protocol</b> says who gets the data: TCP = 6, UDP = 17, ICMP = 1.");
++
++/* L5 s4: fragmentation */
++LVIS[P+"205|3"]=()=>{ let s=""; const sc=560/4000, x0=50;
++  s+=t(320,12,"Lecture example: a 4000-byte datagram meets a link with MTU = 1500",{c:"m",size:12});
++  s+=box(x0,26,20*sc+6,40,"",{k:"hl",r:4})+box(x0+20*sc+6,26,3980*sc,40,"3980 bytes of data · ID = x",{k:"ac",r:4,size:12.5});
++  s+=t(x0-8,46,"before",{a:"end",size:12,c:"m"});
++  const f=[[1480,0,1],[1480,185,1],[1020,370,0]];
++  f.forEach(([d,o,mf],i)=>{ const y=100+i*52, x=x0; s+=box(x,y,26,40,"H",{k:"hl",r:4,size:11})+box(x+26,y,d*sc*1.6,40,"fragment "+(i+1)+": "+d+" bytes",{k:"ac",r:4,size:12.5});
++    s+=t(x+26+1480*sc*1.6+16,y+12,"offset "+o+"  (= "+(o*8)+" ÷ 8)",{a:"start",size:12}); s+=t(x+26+1480*sc*1.6+16,y+29,"MF = "+mf+(mf?" (more coming)":" (last one)"),{a:"start",size:12,c:mf?"":"acc"}); });
++  s+=t(x0-8,178,"after",{a:"end",size:12,c:"m"});
++  return fig("Fragmentation",svg(640,265,s,"IP fragmentation example"),"Max data per fragment = 1500 − 20 = <b>1480</b>. All three keep the <b>same ID</b>; offsets are in <b>8-byte units</b>; MF = 1 on all but the last. The destination reassembles them."); };
++
++/* L5 s5: address bits and subnets */
++LVIS[P+"205|4"]=()=>{ let s=""; const bytes=["11011111","00000001","00000001","00000001"], dec=["223","1","1","1"];
++  s+=t(320,12,"223.1.1.1 inside the subnet 223.1.1.0/24",{w:700,size:13});
++  bytes.forEach((b,i)=>{ const x=20+i*152; s+=box(x,28,146,38,b,{k:i<3?"ac":"hl",r:4,size:13.5,w:600}); s+=t(x+73,80,dec[i],{w:700,size:14}); });
++  s+=`<path d="M20 98 v8 h452 v-8" class="ln"/>`+t(246,120,"first 24 bits = network (subnet) part",{size:12.5,c:"acc",w:600});
++  s+=`<path d="M476 98 v8 h140 v-8" class="ln"/>`+t(546,120,"last 8 bits = host",{size:12.5,w:600});
++  s+=box(270,182,100,46,"router",{k:"ac"});
++  [["223.1.1.0/24",90,182],["223.1.2.0/24",550,182],["223.1.3.0/24",320,278]].forEach(([n,x,y],i)=>{ s+=`<ellipse cx="${x}" cy="${y}" rx="78" ry="24" class="bx hl"/>`+t(x,y,n,{w:600,size:12.5}); });
++  s+=ln(168,190,270,200)+ln(370,200,472,190)+ln(320,228,320,254);
++  return fig("IPv4 addresses and subnets",svg(640,308,s,"IPv4 address bits and subnets"),"Each router interface is on its own subnet. Exam trick: <b>detach every interface from its router</b>; each island left is one subnet. /24 = mask 255.255.255.0, /16 = 255.255.0.0."); };
++
++/* L5 s6: IPv4 vs IPv6 */
++LVIS[P+"205|5"]=()=>{ let s="";
++  s+=t(20,16,"Address size",{a:"start",w:700,size:13});
++  s+=box(20,28,600*32/128,30,"IPv4: 32 bits",{k:"hl",r:4,size:12})+box(20,64,600,30,"IPv6: 128 bits  (≈ 3.4 × 10³⁸ addresses)",{k:"ac",r:4,size:12.5});
++  s+=t(20,124,"Header",{a:"start",w:700,size:13});
++  s+=box(20,136,290,60,"IPv4: 20 bytes or more\nchecksum · routers fragment",{size:12.5,lh:17});
++  s+=box(330,136,290,60,"IPv6: fixed 40 bytes\nno checksum · no router fragmentation",{k:"ac",size:12.5,lh:17});
++  s+=t(320,222,"A fixed header is faster for routers to process. Only the source fragments (Path MTU Discovery).",{c:"m",size:12});
++  return fig("IPv4 vs IPv6",svg(640,235,s,"IPv4 compared with IPv6"),""); };
++})();
++
++/*VIS-END*/
+ function renderLesson(){
+   renderLearnChips();
+   const L=LESSONS.find(x=>x.n===S.learnLec)||LESSONS[0];
+@@ -1760,7 +2086,7 @@
+       <div class="qmeta"><span>${L.name} · Section ${i+1} of ${N}</span><span>${S.done[L.n+"-"+i]?"✓ checked":""}</span></div>
+       <div class="progress"><i style="width:${(i/N)*100}%"></i></div>
+       <h2>${s.t}</h2>
+-      <div id="secbody" ${wrote?"hidden":""}>${s.b}</div>
++      <div id="secbody" ${wrote?"hidden":""}>${visInto(L,i,s.b)}</div>
+       <div class="explain-row ai-only"><button class="btn ghost" id="explainBtn" type="button">Explain it step by step</button><button class="btn ghost" id="askAbout" type="button">Ask Claude about this</button></div>
+       <div id="explainOut"></div>
+       <div id="qsArea" ${wrote?"":"hidden"}>
