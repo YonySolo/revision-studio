@@ -3897,8 +3897,8 @@ function renderMock(){
 function startMock(mins,paper){
   const m=M(), cfg=m.mock; let a=[];
   if(paper){ a=m.quizzes.find(z=>z.n===paper).qs.slice(); }
-  else if(cfg.mcq){ const pools=m.quizzes.map(z=>shuffle(z.qs)); let r=0; while(a.length<cfg.mcq && pools.some(p=>p.length)){ const p=pools[r++%pools.length]; if(p.length) a.push(p.pop()); } a=shuffle(a); }
-  else a=shuffle(m.quizzes.flatMap(z=>z.qs));
+  else if(cfg.mcq){ const ns=m.quizzes.map(z=>z.n), pools=m.quizzes.map(z=>shuffle(z.qs.filter((q,i)=>!isCopyIn(z.n,i,ns)))); let r=0; while(a.length<cfg.mcq && pools.some(p=>p.length)){ const p=pools[r++%pools.length]; if(p.length) a.push(p.pop()); } a=shuffle(a); }
+  else { const ns=m.quizzes.map(z=>z.n); a=shuffle(m.quizzes.flatMap(z=>z.qs.filter((q,i)=>!isCopyIn(z.n,i,ns)))); }
   a=a.map(q=>({...q,order:q.fixed?q.o.map((_,k)=>k):shuffle(q.o.map((_,k)=>k))}));
   const b=cfg.written?cfg.written():[];
   MK={a,b,ans:{},bans:{},end:mins?Date.now()+mins*60e3:null,done:false,bmarks:{},grade:!!cfg.graded};
@@ -3966,7 +3966,12 @@ STUDENT ANSWER: ${MK.bans[i]||"(blank)"}`;
 /* ---------- drill: endless mixed practice ---------- */
 let DR=null;
 const qkey=(z,i)=>z.n+":"+i;
-function drillPool(sel){ return QUIZZES.filter(z=>!sel||sel.includes(z.n)).flatMap(z=>z.qs.map((q,i)=>({z,q,i,k:qkey(z,i)}))); }
+/* official sheets that reuse another official question: copy -> original (copies are skipped when the original is in the same set) */
+const OFFICIAL_COPY={"cs2601|124|3":[125,0],"cs2601|124|5":[125,3],"cs2601|124|6":[125,4],"cs2601|124|7":[125,5],
+  "cs2601|121|6":[120,2],"cs2601|123|1":[120,15],"cs2601|123|3":[120,5],"cs2601|123|4":[120,6]};
+function isCopyIn(zn,i,ns){ const o=OFFICIAL_COPY[M().id+"|"+zn+"|"+i]; return !!o && ns.includes(o[0]); }
+function drillPool(sel){ const zs=QUIZZES.filter(z=>!sel||sel.includes(z.n)), ns=zs.map(z=>z.n);
+  return zs.flatMap(z=>z.qs.map((q,i)=>({z,q,i,k:qkey(z,i)})).filter(x=>!isCopyIn(z.n,x.i,ns))); }
 function missCount(){ const ks=new Set(QUIZZES.flatMap(z=>z.qs.map((_,i)=>qkey(z,i)))); return Object.keys(S.miss).filter(k=>ks.has(k)&&S.miss[k]>0).length; }
 function renderDrill(){
   const box=$("#drill");
