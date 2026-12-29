@@ -3161,7 +3161,7 @@ const ESSAY_LAB=(id,name,topic,cat)=>({id,name,topic,qs:ESSAYS_2605.filter(x=>x.
    `<p><b>To reach P+ your answer should cover:</b></p><ul>${x.pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`]}))});
 
 const LABS_2605 = [
-{ id:"n-calc", name:"Drills", topic:"Calculations & traces", qs:[
+{ id:"n-calc", name:"Calculations", topic:"Networks calculations & traces (all lectures)", qs:[
  { id:"nc-seq", tag:"TCP", title:"Sequence and ACK numbers",
    prompt:`<p>Host A's ISN is 100 and host B's is 500. A sends two segments of 40 and 60 bytes. (a) Seq numbers of A's segments? (b) What ACK does B send after each, if both arrive in order? (c) If the first is lost and the second arrives, what ACK does B send?</p>`,
    steps:[`<p>(a) First segment Seq = <b>100</b> (bytes 100–139). Second Seq = 100 + 40 = <b>140</b> (bytes 140–199).</p>`,`<p>(b) After the first: ACK <b>140</b>. After the second: ACK <b>200</b> (the next byte expected).</p>`,`<p>(c) B still expects byte 100, so it sends ACK <b>100</b>: a duplicate ACK signalling a gap. Three of these would trigger fast retransmit.</p>`]},
