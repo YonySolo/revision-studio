@@ -1,0 +1,44 @@
+--- a/index.html
++++ b/index.html
+@@ -386,6 +386,7 @@
+ 
+ /* notes hidden while answering */
+ .nbcover{display:none;border:1px dashed var(--line);border-radius:10px;padding:14px;margin-top:8px;font-size:14px;background:var(--sunk)}
++.memtxt,.memnote{display:none}.writebox.memory #recallTxt,.writebox.memory .nbnote{display:none!important}.writebox.memory .memtxt{display:block}.writebox.memory .memnote{display:block;font-size:13px;margin:0 0 6px;padding:8px 10px;border-radius:8px;background:rgba(220,150,0,.12)}.answering .memnote{display:none!important}
+ .answering .writebox textarea,.answering .writebox .wbfoot,.answering .writebox #recallLead,.answering #coverBtn,.answering .writebox .nbnote{display:none!important}
+ .answering .nbcover{display:block}
+ html.fit .answering .writebox{flex:0 0 auto}
+@@ -2852,6 +2853,8 @@
+       <div class="recall writebox"><div class="wbhead"><span class="lbl2">Step 2 · Write it out</span><button class="btn ghost sm" id="coverBtn" type="button">Cover the notes</button></div>
+         <p id="recallLead">In your own words: <b>the big idea</b> · <b>the key words</b> · <b>one example</b>. Copying is fine at first; later, cover the notes and write it from memory.</p>
+         <textarea id="recallTxt" class="nb" placeholder="Start typing your notes for ${esc(s.t)}…">${esc(nbGet())}</textarea>
++        <div class="memnote"><b>Memory mode:</b> the lecture <b>and your notebook</b> are hidden. Write ${esc(s.t)} from memory below. When you press “Show the notes again” or “I've written it”, this goes into your notebook under this section.</div>
++        <textarea id="memTxt" class="nb memtxt" placeholder="Write it from memory: the big idea, the key words, one example…"></textarea>
+         <div class="wbfoot"><label class="paper"><input type="checkbox" id="paperChk" ${S.paper[exKey]?"checked":""}> I wrote it on paper</label>
+           <button class="btn" id="wroteBtn" type="button" ${wrote?"hidden":""}>I've written it: show the questions</button><button class="btn ghost sm ai-only" id="recallAI" type="button">Ask Claude to check my notes</button></div>
+         <p class="nbnote">Your <b>${esc(M().code)} notebook</b>: one box for the whole module, so everything you've written stays.</p>
+@@ -2880,7 +2883,6 @@
+   const s=L.secs[i];
+   const exKey="L"+L.n+"-"+i;
+   const extra=secQs(L,i);
+-  $("#coverBtn").onclick=()=>{ const sb=$("#secbody"), h=!sb.hidden; sb.hidden=h; $("#coverBtn").textContent=h?"Show the notes again":"Cover the notes"; if(h) $("#recallTxt").focus(); };
+   const head=nbHead(L,s), ta=$("#recallTxt");
+   { // tidy: drop headings left empty by sections you only browsed, then make sure this section's heading is there
+     const blocks=[]; let cur=null;
+@@ -2896,8 +2898,15 @@
+   ta.addEventListener("focus",()=>{ if(placed) return; placed=true; const go=()=>{ const e=secEnd(); ta.setSelectionRange(e,e); }; go(); ta.addEventListener("mouseup",go,{once:true}); });
+   requestAnimationFrame(()=>{ const h=ta.value.indexOf(head); ta.scrollTop=Math.max(0,(h/Math.max(1,ta.value.length))*ta.scrollHeight-30); });
+   ta.oninput=e=>{ nbSet(e.target.value); };
++  S.memDraft=S.memDraft||{};
++  const wb=document.querySelector(".writebox"), mem=$("#memTxt");
++  const merge=()=>{ const v=(mem.value||S.memDraft[exKey]||"").trim(); if(v){ const t=ta.value, e=secEnd(); ta.value=t.slice(0,e)+(t.slice(0,e).endsWith("\n")?"":"\n")+v+t.slice(e); nbSet(ta.value); } mem.value=""; delete S.memDraft[exKey]; save(); };
++  if(S.memDraft[exKey]) merge();
++  mem.oninput=()=>{ S.memDraft[exKey]=mem.value; save(); };
++  const setCover=on=>{ $("#secbody").hidden=on; wb.classList.toggle("memory",on); $("#coverBtn").textContent=on?"Show the notes again":"Cover the notes"; if(on) mem.focus(); else merge(); };
++  $("#coverBtn").onclick=()=>setCover(!wb.classList.contains("memory"));
+   $("#paperChk").onchange=e=>{ S.paper[exKey]=e.target.checked; save(); };
+-  $("#wroteBtn").onclick=()=>{ const t=(nbPart(nbGet(),head)??nbGet()).trim();
++  $("#wroteBtn").onclick=()=>{ merge(); wb.classList.remove("memory"); const t=(nbPart(nbGet(),head)??nbGet()).trim();
+     if(t.length<15 && !S.paper[exKey]){ $("#recallTxt").focus(); $("#recallLead").innerHTML="<b>Write something first</b> (even 2 or 3 lines), or tick “I wrote it on paper”. Writing it is the step that helps you learn it."; return; }
+     S.wrote[exKey]=true; bump("recall"); save(); startAnswering();
+     $("#secbody").hidden=true; $("#coverBtn").textContent="Show the notes again"; $("#wroteBtn").hidden=true; $("#qsArea").hidden=false;
