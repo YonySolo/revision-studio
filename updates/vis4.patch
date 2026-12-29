@@ -1,0 +1,212 @@
+--- a/index.html
++++ b/index.html
+@@ -2589,6 +2589,209 @@
+   return fig("Microservices",svg(640,216,s,"Microservices"),"Each service is independently deployable, built around one business capability, and <b>owns its own data</b> (private, like private fields). The cost: complexity, eventual consistency, harder debugging."); };
+ })();
+ 
++/* ---------- CS2603 visuals ---------- */
++(()=>{ const {svg,t,box,ar,ln,circ,fig,steps}=V; const P="cs2603|";
++// a row of cells: vals, x, y, w, opts {k: fn(i)->kind, idx: show indexes, h}
++const cells=(vals,x,y,w,o={})=>{ let s=""; const h=o.h||36; vals.forEach((v,i)=>{ const k=o.k?o.k(i):""; s+=box(x+i*w,y,w-3,h,v===null||v===undefined?"":String(v),{k:k||"plain",r:4,size:o.size||13}); if(o.idx) s+=t(x+i*w+(w-3)/2,y-9,String(i),{c:"m",size:11}); }); return s; };
++// complete binary tree from an array (heap layout)
++const tree=(arr,o={})=>{ const W=o.W||640, y0=o.y0||28, dy=o.dy||58, r=o.r||22; let s="";
++  const pos=i=>{ const L=Math.floor(Math.log2(i+1)), p=i-(2**L-1), n=2**L; return [(p+0.5)*W/n, y0+L*dy]; };
++  arr.forEach((v,i)=>{ if(i===0||v==null) return; const [x,y]=pos(i), [px,py]=pos(Math.floor((i-1)/2)); s+=ln(px,py,x,y,{k:o.edge&&o.edge(i)?"ac":""}); });
++  arr.forEach((v,i)=>{ if(v==null) return; const [x,y]=pos(i); s+=circ(x,y,r,v,{k:o.k?o.k(i):"hl",size:o.size||12}); if(o.idx) s+=t(x+r+2,y-r+2,String(i),{a:"start",c:"m",size:10.5}); });
++  return s; };
++
++/* L1: logs as halving */
++LVIS[P+"1|8"]=()=>{ let s=""; const v=[16,8,4,2,1];
++  v.forEach((n,i)=>{ const x=30+i*124; s+=box(x,40,Math.max(30,n*6.4),40,String(n),{k:i===4?"good":"ac",size:14}); if(i<4) s+=t(x+90,28,"÷ 2",{c:"acc",w:700,size:12.5}); });
++  s+=t(320,116,"4 halvings to reach 1, so log 16 = 4   (2⁴ = 16)",{w:700,size:13.5});
++  s+=t(320,142,"log 1,000,000 ≈ 20: that's why halving algorithms are so fast",{c:"m",size:12.5});
++  return fig("log n = how many times you can halve n",svg(640,156,s,"Logarithm as halving"),""); };
++
++/* L2: Big-O picture */
++LVIS[P+"2|3"]=()=>{ let s=""; const x0=50,y0=210,sx=52,sy=1.9;
++  s+=ln(x0,y0,620,y0)+ln(x0,y0,x0,14)+t(335,232,"n",{c:"m"});
++  const pl=(f,k,lab,dy)=>{ const pts=[]; for(let n=0;n<=10.5;n+=0.5) pts.push((x0+n*sx)+","+(y0-f(n)*sy)); return `<polyline points="${pts.join(" ")}" class="ln ${k}" style="stroke-width:2.5"/>`+t(x0+10.5*sx+6,y0-f(10.5)*sy+(dy||0),lab,{a:"end",size:12.5,w:700,c:k==="ac"?"acc":""}); };
++  s+=pl(n=>9*n,"hl2","c·g(n) = 9n",-16)+pl(n=>5*n+4,"ac","f(n) = 5n + 4",22);
++  s+=ln(x0+1*sx,y0,x0+1*sx,y0-13*sy,{dash:true})+t(x0+1*sx,y0+14,"n₀ = 1",{size:11.5,c:"m"});
++  s+=t(250,40,"from n₀ on, f(n) stays UNDER c·g(n)\n→ 5n + 4 is O(n)",{size:12.5,w:600,lh:17});
++  return fig("What f(n) is O(g(n)) means",svg(640,240,s,"Big-O bound chart"),"Big-O is a <b>ceiling</b> (upper bound), Ω a <b>floor</b>, Θ both. To prove it, find a constant c: here 4 ≤ 4n, so 5n + 4 ≤ 9n."); };
++
++/* L2: growth curves */
++LVIS[P+"2|4"]=()=>{ let s=""; const x0=50,y0=230,sx=48,ymax=100,sy=2.0;
++  s+=ln(x0,y0,620,y0)+ln(x0,y0,x0,20)+t(335,250,"n (input size)",{c:"m",size:12})+t(30,24,"time",{c:"m",size:12,a:"start"});
++  const F=[["2ⁿ",n=>2**n,"bad",0],["n²",n=>n*n,"hl2",0],["n log n",n=>n*Math.log2(Math.max(n,1)),"ac",0],["n",n=>n,"good",-8],["log n",n=>Math.log2(Math.max(n,1)),"",8]];
++  F.forEach(([lab,f,k,ody])=>{ const pts=[]; let end=null; for(let n=1;n<=10.5;n+=0.25){ const v=f(n); if(v>ymax){ end=[x0+n*sx,y0-ymax*sy]; break; } pts.push((x0+n*sx)+","+(y0-v*sy)); end=[x0+n*sx,y0-v*sy]; }
++    s+=`<polyline points="${pts.join(" ")}" class="ln ${k}" style="stroke-width:2.5"/>`+t(end[0]+6,Math.max(end[1],30)+ody,lab,{a:"start",size:12.5,w:700}); });
++  return fig("How fast each Big-O grows",svg(640,262,s,"Growth of common complexity classes"),"Learn the order: <b>1 &lt; log n &lt; n &lt; n log n &lt; n² &lt; n³ &lt; 2ⁿ</b>. 2ⁿ (recursive Fibonacci) shoots off the chart almost immediately."); };
++
++/* L2: binary search, step by step */
++LVIS[P+"2|5"]=()=>{ const L=[1,8,11,16,27,31,33,40,43,49,54,56,60];
++  const st=[[0,12,6,"8 < 33 → max = mid − 1 = 5"],[0,5,2,"8 < 11 → max = 1"],[0,1,0,"1 < 8 → min = mid + 1 = 1"],[1,1,1,"L[1] = 8 → found, return 1"]];
++  const fr=([mn,mx,mid,cap],last)=>{ let s=cells(L,10,40,47,{idx:1,k:i=>i===mid?(last?"good":"ac"):(i<mn||i>mx?"plain":"hl")});
++      s+=t(10+mn*47+22,92,"min",{c:"acc",w:700,size:12})+t(10+mx*47+22,(mn===mx?108:92),"max",{c:"acc",w:700,size:12})+t(10+mid*47+22,mn===mx?124:(mid===mn||mid===mx?108:92),"mid",{w:700,size:12});
++      s+=t(320,150,cap,{w:700,size:13.5,c:last?"acc":""});
++      s+=t(320,176,"grey = thrown away · yellow = still searching",{c:"m",size:12});
++      return svg(640,190,s,"Binary search"); };
++  return steps("Binary search for 8",st.map((x,i)=>({svg:fr(x,i===3),cap:["Step 1: mid = 0 + ⌊(12 − 0)/2⌋ = 6. L[6] = 33 is too big, so throw away the right half.","Step 2: mid = ⌊5/2⌋ = 2. L[2] = 11, still too big.","Step 3: mid = 0. L[0] = 1 is too small, so throw away the left.","Step 4: min = max = 1, L[1] = 8: found in 4 steps. Each step halves the list: O(log n)."][i]}))); };
++
++/* L2: P vs NP */
++LVIS[P+"2|7"]=()=>{ let s="";
++  s+=`<ellipse cx="250" cy="130" rx="180" ry="105" class="bx hl" style="fill-opacity:.6"/>`+`<ellipse cx="190" cy="140" rx="82" ry="58" class="bx good"/>`+`<ellipse cx="470" cy="110" rx="160" ry="95" class="bx bad" style="fill-opacity:.55"/>`;
++  s+=t(190,140,"P\nsolvable quickly\n(sorting)",{w:700,size:12.5,lh:16})+t(130,48,"NP: checkable quickly (Sudoku)",{size:12,w:700})+t(540,70,"NP-Hard",{w:700,size:13})+t(375,128,"NP-\nComplete\n(SAT, TSP)",{w:700,size:12,lh:15,c:"acc"});
++  return fig("P, NP, NP-Hard, NP-Complete",svg(640,250,s,"P NP diagram"),"P sits inside NP. NP-Complete = the overlap of NP and NP-Hard. Whether P = NP is still unsolved."); };
++
++/* L3: stack, step by step */
++LVIS[P+"3|1"]=()=>{ const ops=[["push(7)",[7],"–"],["push(5)",[5,7],"–"],["top()",[5,7],"5"],["pop()",[7],"5"],["pop()",[],"7"],["pop()",[],"null"]];
++  const fr=([op,st,ret],i)=>{ let s=t(110,20,op,{w:700,size:16,c:"acc"})+t(110,48,"returns: "+ret,{size:13});
++      s+=`<path d="M 260 30 v 170 h 120 v -170" class="ln" style="stroke-width:2.5"/>`;
++      st.slice().reverse().forEach((v,j)=>{ s+=box(268,162-j*44,104,38,String(v),{k:j===st.length-1?"ac":"hl",size:15}); });
++      if(st.length) s+=t(410,162-(st.length-1)*44+19,"← top",{a:"start",c:"acc",w:700,size:12.5}); else s+=t(320,180,"(empty)",{c:"m"});
++      s+=t(540,110,"Last In,\nFirst Out",{w:700,size:14,lh:20});
++      return svg(640,214,s,"Stack"); };
++  return steps("A stack: LIFO",ops.map((o,i)=>({svg:fr(o,i),cap:["push puts 7 on top.","push 5: it goes on top of 7.","top() looks at the top (5) without removing it.","pop() removes and returns the top: 5.","pop() returns 7; the stack is now empty.","pop() on an empty stack returns <b>null</b>. Every operation is O(1)."][i]}))); };
++
++/* L3: bracket matching, step by step */
++LVIS[P+"3|2"]=()=>{ const str="{[()]}"; const stk=[["{"],["[","{"],["(","[","{"],["[","{"],["{"],[]];
++  const fr=(k)=>{ let s=""; [...str].forEach((c,i)=>{ s+=box(30+i*50,30,44,44,c,{k:i===k?"ac":(i<k?"plain":"hl"),size:18}); });
++      s+=t(180,94,"reading position "+(k+1),{c:"m",size:12});
++      s+=`<path d="M 430 20 v 150 h 110 v -150" class="ln" style="stroke-width:2.5"/>`;
++      stk[k].slice().reverse().forEach((v,j)=>{ s+=box(438,132-j*40,94,34,v,{k:j===stk[k].length-1?"ac":"hl",size:17}); });
++      if(!stk[k].length) s+=t(485,150,"empty",{c:"acc",w:700});
++      const c=str[k]; s+=t(180,140,"([{".includes(c)?"opener → push":"closer → pop and check it matches ✓",{w:700,size:13.5});
++      if(k===5) s+=t(180,170,"stack empty at the end → BALANCED",{w:700,size:13.5,c:"acc"});
++      return svg(640,190,s,"Bracket matching"); };
++  return steps("Checking {[()]} with a stack",[0,1,2,3,4,5].map(k=>({svg:fr(k),cap:k<3?"An opening bracket is pushed onto the stack.":(k<5?"A closing bracket pops the top and checks it's the matching opener.":"All matched and the stack is empty, so it's balanced. It fails if a closer doesn't match, a closer meets an empty stack, or openers are left over.")}))); };
++
++/* L3: queue, step by step */
++LVIS[P+"3|3"]=()=>{ const ops=[["enqueue(5)",[5],"–"],["enqueue(3)",[5,3],"–"],["dequeue()",[3],"5"],["enqueue(7)",[3,7],"–"],["first()",[3,7],"3"]];
++  const fr=([op,q,ret])=>{ let s=t(320,18,op+"   →   returns "+ret,{w:700,size:15,c:"acc"});
++      s+=ln(140,50,500,50)+ln(140,110,500,110);
++      q.forEach((v,j)=>{ s+=box(150+j*70,56,62,48,String(v),{k:j===0?"ac":"hl",size:16}); });
++      s+=t(110,80,"front\n(leave)",{size:12,w:600,lh:15,c:"acc"})+t(545,80,"back\n(join)",{size:12,w:600,lh:15});
++      s+=t(320,140,"First In, First Out, like a line at a shop",{c:"m",size:12.5});
++      return svg(640,154,s,"Queue"); };
++  return steps("A queue: FIFO",ops.map(o=>({svg:fr(o),cap:"enqueue adds at the <b>back</b>; dequeue removes from the <b>front</b>; first() looks at the front. All O(1)."}))); };
++
++/* L3: linked list */
++LVIS[P+"3|5"]=()=>{ let s=""; const nodes=["A","B","C"];
++  s+=t(14,16,"Singly linked",{a:"start",w:700,size:13});
++  nodes.forEach((n,i)=>{ const x=100+i*150; s+=box(x,34,60,40,n,{k:"ac",r:4})+box(x+60,34,34,40,"•",{k:"plain",r:4}); if(i<2) s+=ar(x+86,54,x+148,54,{}); });
++  s+=ar(486,54,530,54,{})+t(556,54,"null",{c:"m"});
++  s+=t(40,54,"head →",{w:700,size:12.5,c:"acc"})+ar(470,112,440,80,{k:"hl2"})+t(476,118,"tail",{a:"start",w:700,size:12.5});
++  s+=t(14,146,"Doubly linked",{a:"start",w:700,size:13});
++  nodes.forEach((n,i)=>{ const x=100+i*150; s+=box(x-30,164,30,40,"•",{k:"plain",r:4})+box(x,164,60,40,n,{k:"ac",r:4})+box(x+60,164,30,40,"•",{k:"plain",r:4}); if(i<2){ s+=ar(x+84,176,x+118,176,{}); s+=ar(x+118,194,x+84,194,{}); } });
++  return fig("Linked lists",svg(640,220,s,"Singly and doubly linked lists"),"Adding or removing at the head or tail is <b>O(1)</b>, but get(i) must walk from the head: <b>O(n)</b>. An ArrayList is the opposite."); };
++
++/* L3: hash function */
++LVIS[P+"3|6"]=()=>{ let s="";
++  s+=box(10,20,110,44,"key k\n\"Alice\"",{k:"plain",size:12.5})+box(160,20,130,44,"hash code\nh(k) = 1234567",{k:"hl",size:12})+box(330,20,130,44,"compression\n1234567 mod 10",{k:"hl",size:12});
++  s+=ar(120,42,160,42,{k:"ac"})+ar(290,42,330,42,{k:"ac"})+ar(460,42,500,42,{k:"ac"});
++  s+=box(500,20,130,44,"box 7",{k:"ac",size:14});
++  s+=t(320,96,"jump straight to the right box: no searching",{w:600,size:12.5,c:"acc"});
++  return fig("From key to box number",svg(640,112,s,"Hash function and compression"),"A good hash function keeps <b>collisions</b> (two keys landing in one box) rare."); };
++
++/* L3: linear probing, step by step */
++LVIS[P+"3|7"]=()=>{ const ins=[[14,0,0],[5,0,1],[25,0,2],[3,4,4],[12,9,9],[32,9,3]]; const T=Array(10).fill(null);
++  const frames=ins.map(([k,h,slot],i)=>{ T[slot]=k; const snap=T.slice();
++      let s=cells(snap,20,40,60,{idx:1,k:j=>j===slot?"ac":(snap[j]!==null?"hl":"plain"),size:14});
++      const probe=[]; for(let j=h;;j=(j+1)%10){ probe.push(j); if(j===slot) break; }
++      s+=t(320,104,"insert "+k+":  h("+k+") = "+h+(probe.length>1?"   tried "+probe.join(" → "):"   free"),{w:700,size:14});
++      if(probe.length>1) s+=t(320,130,"box taken → try the next one"+(probe.some((p,q)=>q&&p<probe[q-1])?", wrapping round to 0":""),{c:"m",size:12.5});
++      return {svg:svg(640,150,s,"Linear probing"),cap:i===5?"32 wanted box 9 (taken), wrapped to 0, 1, 2 (all taken) and landed in <b>3</b>. In probing, insertion order matters.":"h(k) = k mod 10. If the box is full, linear probing tries the next box."}; });
++  return steps("Linear probing: insert 14, 5, 25, 3, 12, 32",frames); };
++
++/* L4: build a BST, step by step */
++LVIS[P+"4|9"]=()=>{ const keys=[50,30,70,20,40,60,80]; const at=[0,1,2,3,4,5,6];
++  const fr=(n)=>{ const arr=Array(7).fill(null); keys.slice(0,n).forEach((k,i)=>arr[at[i]]=k);
++      let s=tree(arr,{y0:34,dy:70,r:24,size:14,k:i=>i===at[n-1]?"ac":"hl"});
++      const k=keys[n-1], path=[]; let i=0; while(i!==at[n-1]){ path.push(arr[i]); i=k<arr[i]?2*i+1:2*i+2; }
++      s+=t(320,226,"insert "+k+(path.length?": "+path.map(p=>k<p?k+" < "+p+" → left":k+" > "+p+" → right").join(", "):": empty tree, so it's the root"),{w:700,size:13,c:"acc"});
++      return svg(640,240,s,"BST insert"); };
++  return steps("Build a BST: insert 50, 30, 70, 20, 40, 60, 80",[1,2,3,4,5,6,7].map(n=>({svg:fr(n),cap:n<7?"Start at the root each time: smaller goes <b>left</b>, bigger goes <b>right</b>, until there's a gap.":"Done. Everything left of a node is smaller, everything right is bigger. An <b>inorder</b> traversal gives 20 30 40 50 60 70 80, the keys in sorted order."}))); };
++
++/* L5: heap helpers */
++const H0=["4,C","5,A","6,Z","15,K","9,F","7,Q","20,B","16,X","25,J","14,E","12,H","11,S","13,W"];
++LVIS[P+"5|3"]=()=>{ const seq=[[13,null],[6,13],[2,6],[0,2]]; // where (2,T) is, and the swap just made
++  const fr=(k)=>{ const a=H0.slice(); a.push("2,T"); let pos=13; const path=[13,6,2,0];
++      for(let j=1;j<=k;j++){ const c=path[j-1], p=path[j]; [a[c],a[p]]=[a[p],a[c]]; pos=p; }
++      let s=tree(a,{y0:26,dy:56,r:23,size:10.5,k:i=>i===pos?"ac":(path.slice(0,k).includes(i)?"good":"hl"),edge:i=>path.includes(i)&&path.includes(Math.floor((i-1)/2))});
++      s+=t(320,236,["(2,T) goes in the next free spot: under (20,B)","2 < 20 → swap","2 < 6 → swap","2 < 4 → swap: (2,T) is the new root"][k],{w:700,size:13.5,c:"acc"});
++      return svg(640,250,s,"Up-heap bubbling"); };
++  return steps("Insert (2,T): up-heap bubbling",[0,1,2,3].map(k=>({svg:fr(k),cap:k<3?"Compare with the parent; if smaller, swap.":"At most one swap per level, so insert is <b>O(log n)</b>."}))); };
++LVIS[P+"5|4"]=()=>{ const fr=(k)=>{ let a=H0.slice(); let pos=0, removed=false;
++      if(k>=1){ [a[0],a[12]]=[a[12],a[0]]; a[12]=null; removed=true; }
++      const path=[0,1,4,10]; for(let j=1;j<=k-1;j++){ const c=path[j-1], ch=path[j]; [a[c],a[ch]]=[a[ch],a[c]]; pos=ch; }
++      if(k===0) pos=0;
++      let s=tree(a,{y0:26,dy:56,r:23,size:10.5,k:i=>(k===0&&(i===0||i===12))?"ac":(i===pos&&k>=1?"ac":"hl")});
++      s+=t(320,236,["The minimum (4,C) is at the root; the last node is (13,W)","Swap them and remove (4,C)","13 > smaller child 5 → swap","13 > smaller child 9 → swap","13 > smaller child 12 → swap; now a leaf, done"][k],{w:700,size:13.5,c:"acc"});
++      return svg(640,250,s,"Down-heap bubbling"); };
++  return steps("removeMin: down-heap bubbling",[0,1,2,3,4].map(k=>({svg:fr(k),cap:k<2?"removeMin always takes the root.":"Always swap with the <b>smaller</b> child, or you'd put a bigger key above a smaller one. O(log n)."}))); };
++LVIS[P+"5|5"]=()=>{ const a=["4,C","5,A","6,Z","15,K","9,F","7,Q","20,B"];
++  let s=tree(a,{W:360,y0:28,dy:58,r:24,size:11.5,idx:1,k:i=>i===1?"ac":(i===3||i===4?"good":"hl")});
++  s+=cells(a,372,40,38,{h:32,idx:1,size:10.5,k:i=>i===1?"ac":(i===3||i===4?"good":"plain")});
++  s+=box(380,100,250,86,"children of i: 2i + 1, 2i + 2\nparent of i: ⌊(i − 1)/2⌋\n\ne.g. index 1 → children 3, 4",{k:"plain",size:12,lh:17});
++  return fig("A heap is stored as an array",svg(640,200,s,"Heap as an array"),"Number the nodes level by level, left to right, from 0. A complete tree has no gaps, so a heap of n items uses indexes 0 to n − 1."); };
++LVIS[P+"5|7"]=()=>{ const rounds=[[[9,5,7,4,2,6],[],"max-heap built: the biggest (9) is at the root"],[[7,5,6,4,2],[9],"swap 9 ↔ 6, shrink, bubble down"],[[6,5,2,4],[7,9],"swap 7 ↔ 2, shrink, bubble down"],[[5,4,2],[6,7,9],"swap 6 ↔ 4, shrink, bubble down"],[[4,2],[5,6,7,9],"swap 5 ↔ 2"],[[2],[4,5,6,7,9],"swap 4 ↔ 2"],[[],[2,4,5,6,7,9],"sorted: [2, 4, 5, 6, 7, 9]"]];
++  const fr=([h,sorted,cap])=>{ const all=h.concat(sorted); let s=cells(all,80,40,78,{idx:1,size:16,k:i=>i<h.length?(i===0?"ac":"hl"):"good"});
++      if(h.length) s+=`<path d="M80 92 v6 h${h.length*78-3} v-6" class="ln"/>`+t(80+h.length*39,112,"heap",{size:12,w:700});
++      if(sorted.length) s+=`<path d="M${80+h.length*78} 92 v6 h${sorted.length*78-3} v-6" class="ln good"/>`+t(80+h.length*78+sorted.length*39,112,"sorted end",{size:12,w:700,c:"acc"});
++      s+=t(320,150,cap,{w:700,size:13.5}); return svg(640,166,s,"Heap sort"); };
++  return steps("Heap sort on [6, 2, 7, 4, 5, 9]",rounds.map((r,i)=>({svg:fr(r),cap:i===0?"Step 1 (O(n)): heapify into a max-heap: [9, 5, 7, 4, 2, 6].":(i<6?"Step 2: swap the root (biggest) with the last heap item, shrink the heap by one, bubble the new root down with the <b>bigger</b> child.":"n removals × O(log n): overall <b>O(n log n)</b>.")}))); };
++
++/* L6: bubble sort pass 1, step by step */
++LVIS[P+"6|3"]=()=>{ const st=[[[7,4,8,2,5,3,9],0,1],[[4,7,8,2,5,3,9],1,0],[[4,7,2,8,5,3,9],2,1],[[4,7,2,5,8,3,9],3,1],[[4,7,2,5,3,8,9],4,1],[[4,7,2,5,3,8,9],5,0]];
++  const fr=([a,j,sw],i)=>{ let s=cells(a,50,40,78,{size:17,k:x=>x===j||x===j+1?(sw?"bad":"good"):(i===5&&x>=5?"good":"hl")});
++      s+=t(320,104,"compare "+(i===0?7:a[j])+" and "+(i===0?4:a[j+1])+": "+(sw?"wrong order → swap":"OK → leave"),{w:700,size:14,c:sw?"badt":"acc"});
++      return svg(640,124,s,"Bubble sort"); };
++  return steps("Bubble sort, pass 1 on (7, 4, 8, 2, 5, 3, 9)",st.map((x,i)=>({svg:fr(x,i),cap:i<5?"Compare neighbours left to right; swap if they're in the wrong order.":"End of pass 1: <b>4 7 2 5 3 8 9</b>. The biggest items bubbled to the end; after pass k the last k are in place. Stop after a pass with no swaps."}))); };
++
++/* L7: merge sort tree */
++LVIS[P+"7|0"]=()=>{ let s=""; const lv=[[["85 24 63 45 17 31 96 50"]],[["85 24 63 45"],["17 31 96 50"]],[["85 24"],["63 45"],["17 31"],["96 50"]],[["24 85"],["45 63"],["17 31"],["50 96"]],[["24 45 63 85"],["17 31 50 96"]],[["17 24 31 45 50 63 85 96"]]];
++  lv.forEach((row,r)=>{ const n=row.length, w=540/n; row.forEach(([txt],i)=>{ s+=box(10+i*w+4,10+r*44,w-8,32,txt,{k:r<3?"hl":(r===5?"good":"ac"),size:12.5}); }); });
++  s+=t(560,70,"↓ divide",{a:"start",size:12,w:700,c:"m"})+t(560,202,"↓ merge",{a:"start",size:12,w:700,c:"acc"});
++  return fig("Merge sort: divide, then merge",svg(640,276,s,"Merge sort"),"Splitting gives <b>log n</b> levels; merging each level is <b>O(n)</b>, so the total is O(n log n), even in the worst case."); };
++
++/* L7: quick sort partition */
++LVIS[P+"7|3"]=()=>{ let s="";
++  s+=cells([85,24,63,45,17,31,96,50],60,20,64,{size:15,k:i=>i===7?"ac":"plain"})+t(60+7*64+30,72,"pivot",{size:12,w:700,c:"acc"});
++  s+=ar(320,84,320,112,{k:"ac"});
++  s+=cells([24,45,17,31],20,118,58,{size:14,k:()=>"hl"})+t(136,170,"L: smaller",{size:12,w:700});
++  s+=cells([50],292,118,58,{size:14,k:()=>"ac"})+t(320,170,"E",{size:12,w:700});
++  s+=cells([85,63,96],420,118,58,{size:14,k:()=>"bad"})+t(506,170,"G: greater",{size:12,w:700});
++  s+=t(320,202,"sort L and G the same way, then join L + E + G",{w:700,size:13,c:"acc"});
++  return fig("Quick sort: one partition",svg(640,216,s,"Quick sort partition"),"Average O(n log n). Worst case <b>O(n²)</b> when the pivot is always the smallest or largest, e.g. already-sorted input with the last item as pivot."); };
++
++/* L7: radix sort, step by step */
++LVIS[P+"7|6"]=()=>{ const P0=["007","123","837","129","426","052"], passes=[["units",2,["052","123","426","007","837","129"]],["tens",1,["007","123","426","129","837","052"]],["hundreds",0,["007","052","123","129","426","837"]]];
++  const show=(list,d,title,cap)=>{ let s=t(320,16,title,{w:700,size:13.5});
++      list.forEach((n,i)=>{ const x=30+i*100; s+=`<rect x="${x}" y="34" width="90" height="42" rx="5" class="bx plain"/>`; [...n].forEach((c,j)=>{ s+=t(x+24+j*21,55,c,{size:18,w:700,c:j===d?"acc":""}); }); });
++      s+=t(320,100,cap,{size:12.5,c:"m"}); return svg(640,116,s,"Radix sort"); };
++  const fr=[{svg:show(P0,-1,"Pad to 3 digits: 007 123 837 129 426 052","10 buckets are all you need"),cap:"Pad the numbers so they all have the same number of digits."}].concat(passes.map(([nm,d,l],i)=>({svg:show(l,d,"Pass "+(i+1)+": bucket by the "+nm+" digit","read the buckets 0 → 9, keeping the order inside each bucket"),cap:i<2?"Bucket by one digit (highlighted), read the buckets back in order. Never re-sort inside a bucket.":"Sorted after the last digit. Time <b>O(dn)</b> for d digits."})));
++  return steps("Radix sort: 7, 123, 837, 129, 426, 52",fr); };
++
++/* L8: Dijkstra, step by step on the lecture graph */
++LVIS[P+"8|5"]=()=>{ const N={A:[40,44],C:[200,44],E:[380,44],G:[480,124],B:[40,204],D:[200,204],F:[380,204]};
++  const E=[["A","C",5],["A","B",2],["B","C",7],["B","D",3],["C","D",4],["C","F",1],["D","E",6],["D","G",4],["E","G",3],["E","F",4],["F","G",8]];
++  const S=[["A",{A:0},"Start: D[A] = 0, everything else ∞"],["A",{A:0,C:5,B:2},"Take A (0): C → 5, B → 2"],["B",{A:0,C:5,B:2,D:5},"Take B (2): D → 2 + 3 = 5; C: 2 + 7 = 9, no change"],["C",{A:0,C:5,B:2,D:5,F:6},"Take C (5): F → 5 + 1 = 6; D: 9, no change"],["D",{A:0,C:5,B:2,D:5,F:6,E:11,G:9},"Take D (5): E → 11, G → 9"],["F",{A:0,C:5,B:2,D:5,F:6,E:10,G:9},"Take F (6): E improves 11 → 10 (6 + 4)"],["G",{A:0,C:5,B:2,D:5,F:6,E:10,G:9},"Take G (9): E: 9 + 3 = 12, no change"],["E",{A:0,C:5,B:2,D:5,F:6,E:10,G:9},"Take E (10): every vertex done"]];
++  const order=["A","B","C","D","F","G","E"];
++  const fr=(k)=>{ const [cur,Dv,cap]=S[k]; const done=k===0?[]:order.slice(0,Math.min(k,7)); let s="";
++      E.forEach(([a,b,w])=>{ const [x1,y1]=N[a],[x2,y2]=N[b], f=((a==="C"&&b==="F")||(a==="D"&&b==="E"))?0.3:0.5, mx=x1+(x2-x1)*f, my=y1+(y2-y1)*f; s+=`<line x1="${x1+60}" y1="${y1+10}" x2="${x2+60}" y2="${y2+10}" class="ln"/>`+box(mx+60-10,my+10-10,20,20,String(w),{k:"plain",r:10,size:11.5}); });
++      Object.entries(N).forEach(([n,[x,y]])=>{ const isCur=k>0&&n===cur, isDone=done.includes(n); s+=circ(x+60,y+10,18,n,{k:isCur?"ac":(isDone?"good":"hl"),size:13}); s+=t(x+60,y+10+(y<100?-30:32),"D = "+(Dv[n]===undefined?"∞":Dv[n]),{size:12,w:700,c:isCur?"acc":""}); });
++      s+=t(320,266,cap,{w:700,size:13,c:"acc"}); return svg(640,280,s,"Dijkstra trace"); };
++  return steps("Dijkstra from A, one step at a time",S.map((_,k)=>({svg:fr(k),cap:k===0?"Every vertex starts at ∞ except the source.":(k<7?"Take the unvisited vertex with the <b>smallest D</b> (green = done). For each neighbour: if D[u] + w(u, v) &lt; D[v], update D[v].":"Final distances from A: B 2, C 5, D 5, F 6, G 9, E 10.")}))); };
++
++/* L9: Horspool, step by step */
++LVIS[P+"9|3"]=()=>{ const y="gcatcgcagagagtatacag", x="gcagagag", m=8;
++  const att=[[0,1,"a",1],[1,3,"g",2],[3,5,"g",2],[5,8,"g",2],[7,1,"a",1],[8,1,"t",8]];
++  const fr=([i,cmp,ch,sh],k)=>{ let s=""; const w=30, x0=20;
++      [...y].forEach((c,j)=>{ s+=box(x0+j*w,30,w-2,30,c,{k:j===i+m-1?"hl":"plain",r:3,size:13}); s+=t(x0+j*w+14,20,String(j),{c:"m",size:9.5}); });
++      [...x].forEach((c,j)=>{ const matched=j>=m-cmp+(cmp===m?0:1); const k2=cmp===m?"good":(j===m-cmp?"bad":(matched?"good":"plain")); s+=box(x0+(i+j)*w,70,w-2,30,c,{k:k2,r:3,size:13}); });
++      s+=t(320,126,"i = "+i+": "+cmp+" comparison"+(cmp>1?"s":"")+(cmp===m?" → MATCH ✓":"")+" · char under the last position: '"+ch+"' → shift B['"+ch+"'] = "+sh,{w:700,size:12.5,c:cmp===m?"acc":""});
++      s+=t(320,150,"B: a = 1 · c = 6 · g = 2 · t = 8",{c:"m",size:12});
++      return svg(640,164,s,"Horspool"); };
++  return steps("Horspool: gcagagag in gcatcgcagagagtatacag",att.map((a,k)=>({svg:fr(a,k),cap:k<5?"Compare right to left. Whatever happens, shift by B[the text character under the pattern's LAST position] (yellow).":"Shift 8 takes the pattern past the end. One match at 5, <b>19 comparisons</b> in only 6 attempts."}))); };
++})();
++
+ /*VIS-END*/
+ function renderLesson(){
+   renderLearnChips();
