@@ -1,0 +1,158 @@
+--- a/index.html
++++ b/index.html
+@@ -184,6 +184,7 @@
+ ul.bd b{display:inline!important;margin:0!important}
+ ul.bd li{padding:6px 10px;border-radius:8px;font-size:14px;line-height:1.4}
+ .bd-no{background:rgba(200,40,40,.09)}.bd-miss{background:rgba(220,150,0,.12)}.bd-ok{background:rgba(26,127,75,.10)}
++.whynot{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line,rgba(0,0,0,.15))}.whynot .lbl3{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:3px}.whynot ul{margin:0;padding-left:0;list-style:none}.whynot li{margin:3px 0;line-height:1.4;font-size:.95em}.whynot li b{font-weight:600}.whynot .wnr{color:inherit;opacity:.88}.bdwhy{margin-top:3px;font-weight:400}.bdwhy b{font-weight:700}
+ .whyof{margin-top:6px}.whyof .lbl3{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+ .why-ai{margin-top:10px}.autowhy{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;margin-top:6px}
+ .sbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+@@ -2922,18 +2923,18 @@
+      EXPLAIN()+"\n\nLESSON SECTION ("+M().code+" "+L.name+": "+L.topic+") — \""+s.t+"\"\n"+htmlToText(s.b));
+   $("#askAbout").onclick=()=>openChat();
+   if(S.done[L.n+"-"+i]){ const b=document.querySelector(`[data-c="${s.c.a}"]`); b.classList.add("right");
+-    $("#cfb").innerHTML=`<div class="fb ok"><b>✓ Correct: ${esc(s.c.o[s.c.a])}.</b><div class="whyof"><span class="lbl3">Why that's right</span>${esc(s.c.e)}</div></div>`; }
++    $("#cfb").innerHTML=`<div class="fb ok"><b>✓ Correct: ${esc(s.c.o[s.c.a])}.</b><div class="whyof"><span class="lbl3">Why that's right</span>${esc(s.c.e)}</div>${othersBlock(s.c)}</div>`; }
+   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
+     const k=+b.dataset.c;
+     if(k===s.c.a){
+       document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true); b.classList.add("right");
+       S.done[L.n+"-"+i]=true; save();
+-      $("#cfb").innerHTML=`<div class="fb ok"><b>✓ Correct: ${esc(s.c.o[s.c.a])}.</b><div class="whyof"><span class="lbl3">Why that's right</span>${esc(s.c.e)}</div></div>`; sxCheck();
++      $("#cfb").innerHTML=`<div class="fb ok"><b>✓ Correct: ${esc(s.c.o[s.c.a])}.</b><div class="whyof"><span class="lbl3">Why that's right</span>${esc(s.c.e)}</div>${othersBlock(s.c)}</div>`; sxCheck(); fbShow($("#cfb"));
+       renderLearnChips(); const t=document.querySelector(`.toc [data-sec="${i}"]`); if(t) t.classList.add("done");
+     } else {
+       b.classList.add("wrong"); b.disabled=true;
+       const cq={q:s.c.q,o:s.c.o,a:s.c.a,e:s.c.e};
+-      $("#cfb").innerHTML=`<div class="fb no"><b>Not quite.</b><ul class="bd"><li class="bd-no"><b>✗ You picked:</b> ${esc(s.c.o[k])}</li></ul>Try another answer (the notes stay hidden until you've answered every question here).${whyBlock("cwhy")}</div>`;
++      $("#cfb").innerHTML=`<div class="fb no"><b>Not quite.</b><ul class="bd"><li class="bd-no"><b>✗ You picked:</b> ${esc(s.c.o[k])}${s.c.wn&&s.c.wn[k]?`<div class="bdwhy"><b>Why it's wrong:</b> ${esc(s.c.wn[k])}</div>`:""}</li></ul>Try another answer (the notes stay hidden until you've answered every question here).${whyBlock("cwhy")}</div>`; fbShow($("#cfb"));
+       wireWhy("cwhy",{...cq,e:"(Don't reveal which option is correct: the student will try again. Explain only why the option they picked is wrong and what to re-read.) "+s.c.e},[k],L.name+" lesson check");
+     }
+   });
+@@ -3002,7 +3003,7 @@
+       if(want.includes(st.opts[j].k)) b.classList.add("right"); else if(sel.includes(j)) b.classList.add("wrong"); });
+     const c=box.querySelector("[data-mcheck]"); if(c) c.hidden=true;
+     if(q._z){ const k=qkey(q._z,q._i); if(ok){ if(S.miss[k]>0){ S.miss[k]--; if(!S.miss[k]) delete S.miss[k]; } } else S.miss[k]=Math.min(4,(S.miss[k]||0)+2); save(); }
+-    box.querySelector(".mfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":whyBlock(id+"w")}</div>`;
++    box.querySelector(".mfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${othersBlock(q,ok?[]:picked)}${ok?"":whyBlock(id+"w")}</div>`; fbShow(box.querySelector(".mfb"));
+     if(!ok) wireWhy(id+"w",q,picked,ctx); if(window.sxCheck) sxCheck(); };
+   box.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.mo; if(st.done) return;
+     if(!multi) return grade([k]);
+@@ -3217,7 +3218,7 @@
+  {q:"Flat * — * Tenant with association class Leasing Contract. Which are true?", o:["One flat can be rented by multiple tenants with different contracts","One tenant rents exactly one flat","One tenant can rent the same flat several times with different contracts","One tenant can rent multiple flats with different contracts"], a:[0,3], e:"Many-to-many both ways, but an association class allows only one contract per flat–tenant pair, so C is false."},
+  {q:"\"Every restaurant has at least one kitchen; a kitchen is part of exactly one restaurant.\" Which model?", o:["Restaurant ◆ 1 — 1..* Kitchen","Restaurant ◆ 1..* — 1..* Kitchen","Restaurant 1..* — 1 ◆ Kitchen (diamond at Kitchen)","Restaurant ◇ 1 — * Kitchen"], a:[0], e:"Composition with the diamond at the whole (Restaurant), exactly 1 restaurant per kitchen, at least 1 kitchen per restaurant."},
+  {q:"\"A trip might comprise multiple tours; one tour can be in several trips.\" Which model?", o:["Trip ◇ 1 — * Tour","Trip ◇ * — 1 Tour","Trip 1 — * ◇ Tour (diamond at Tour)","Trip ◇ * — * Tour","Trip ◆ * — * Tour","Trip ◆ 1 — * Tour","Trip ◆ * — 1 Tour"], a:[3], e:"A tour is shared by several trips → shared aggregation ◇ (composition only allows one whole), and it's many-to-many."},
+- {q:"\"There are several bird species, such as blackbirds, thrushes and starlings.\" Which model?", o:["Bird (not abstract) with subclasses Starling, Blackbird, Thrush","{abstract} Bird with subclasses Starling, Blackbird, Thrush","{abstract} Bird with plain 1–* associations to each","Bird with attribute t: typ, an «enumeration» of the species"], a:[1], e:"Each species is a kind of bird, and there's no plain \"bird\" object, so an abstract superclass with subclasses."},
++ {q:"\"There are several bird species, such as blackbirds, thrushes and starlings.\" Which model?", o:["Bird (not abstract) with subclasses Starling, Blackbird, Thrush","{abstract} Bird with subclasses Starling, Blackbird, Thrush","{abstract} Bird with plain 1–* associations to each","Bird with attribute t: Type, an «enumeration» of the species"], a:[1], e:"Each species is a kind of bird, and there's no plain \"bird\" object, so an abstract superclass with subclasses."},
+  {q:"\"Each order is made by exactly one waiter; each waiter handles multiple orders.\"", o:["Order * — 1 Waiter","Order 1..* — 1 Waiter","Order 1 — * Waiter","Order * — * Waiter"], a:[0], e:"1 next to Waiter (one waiter per order), * next to Order (many orders per waiter). B would force every waiter to have at least one order."},
+  {q:"\"Each talk is given by a professor or by an assistant.\" Which models are correct?", o:["Talk * — 1 Professor and Talk * — 1 Assistant, with {xor}","The same without {xor}","Talk * — 1 {abstract} Staff, with Professor and Assistant inheriting from Staff","Talk with attribute lecturer: String","The same as the third option but Staff not abstract"], a:[0,2], e:"{xor} stops a talk having both. The abstract Staff version also works. Without {xor} a talk would need both; with a non-abstract Staff a plain staff member could give the talk."},
+  {q:"Quick check: a Room is part of a House and dies with it. Which notation?", o:["Hollow diamond at House","Filled diamond at House","Filled diamond at Room","Hollow diamond at Room"], a:[1], e:"Dies with the whole → composition (filled), with the diamond at the whole."},
+@@ -5014,7 +5015,7 @@
+       <details class="r"><summary>Model answer and ${MK.grade?"what a P+ covers":"mark points"}</summary>${MK.grade?esc(w.model).replace(/\n\n/g,"<br><br>"):esc(w.a)}<br><span class="muted">${MK.grade?"P+ checklist":"Mark points (1 each)"}:</span> ${w.pts.map(esc).join(" · ")}</details>
+       <div class="mdate"><label for="mkm${i}">Your ${MK.grade?"grade":"mark"}</label><select id="mkm${i}" data-mkm="${i}">${MK.grade?`<option value="">–</option>`+GRADES.map(g=>`<option ${MK.bmarks[i]===g?"selected":""}>${g}</option>`).join(""):Array.from({length:w.m+1},(_,v)=>`<option ${(+MK.bmarks[i]||0)===v?"selected":""}>${v}</option>`).join("")}</select>${MK.grade?"":" / "+w.m}
+         <button class="btn ghost sm ai-only" type="button" data-mark="${i}">Ask Claude to ${MK.grade?"grade":"mark"} it</button></div><div id="mkai${i}"></div></div>`).join("")}
+-    <div class="review"><b>Multiple choice: ${res.filter(r=>!r.ok).length} to review</b>${res.filter(r=>!r.ok).map(r=>`<div class="r"><b>${r.i+1}. ${esc(r.q.q)}</b><span class="muted">You chose: </span>${esc(r.g.map(k=>r.q.o[k]).join("; ")||"nothing")}<br><span class="muted">Answer: </span>${esc(want(r.q).map(k=>r.q.o[k]).join("; "))}<br><span class="muted">${esc(r.q.e)}</span>${whyBlock("mwhy"+r.i,true)}</div>`).join("")||'<div class="r">All correct.</div>'}</div>
++    <div class="review"><b>Multiple choice: ${res.filter(r=>!r.ok).length} to review</b>${res.filter(r=>!r.ok).map(r=>`<div class="r"><b>${r.i+1}. ${esc(r.q.q)}</b><span class="muted">You chose: </span>${esc(r.g.map(k=>r.q.o[k]).join("; ")||"nothing")}<br><span class="muted">Answer: </span>${esc(want(r.q).map(k=>r.q.o[k]).join("; "))}<br><span class="muted">${esc(r.q.e)}</span>${othersBlock(r.q)}${whyBlock("mwhy"+r.i,true)}</div>`).join("")||'<div class="r">All correct.</div>'}</div>
+   </div>`;
+   document.querySelectorAll("[data-mkm]").forEach(s=>s.onchange=()=>{MK.bmarks[s.dataset.mkm]=MK.grade?s.value:+s.value; MK.saved=false; drawMockResult();});
+   $("#mk-save").onclick=()=>{ if(MK.saved||!rec) return; (S.mocks[S.mod]=S.mocks[S.mod]||[]).push(rec); MK.saved=true; save(); drawMockResult(); };
+@@ -5109,7 +5110,7 @@
+   const dc=$("#dcheck"); if(dc) dc.hidden=true;
+   const pickedT=picked.map(k=>q.o[k]).join("; ");
+   QUIZ_CTX={q:q.q,opts:q.o,answer:ansText(q),picked:pickedT,e:q.e,lec:it.z.name+": "+it.z.topic};
+-  $("#dfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":`<div class="muted" style="margin-top:4px">This one will come back in a few questions.</div>`+whyBlock("dwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="dmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`;
++  $("#dfb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${othersBlock(q,ok?[]:picked)}${ok?"":`<div class="muted" style="margin-top:4px">This one will come back in a few questions.</div>`+whyBlock("dwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="dmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`; fbShow($("#dfb"));
+   if(!ok) wireWhy("dwhy",q,picked,it.z.name+": "+it.z.topic);
+   $("#dmore").onclick=()=>openChat("In a drill question: \""+q.q+"\" I picked \""+pickedT+"\" and the answer is \""+ansText(q)+"\". Can you explain step by step why?",true);
+   const nx=$("#dnext"); nx.hidden=false; nx.focus();
+@@ -5375,7 +5376,7 @@
+     if(want.includes(Q.opts[j].k)) b.classList.add("right"); else if(sel.includes(j)) b.classList.add("wrong"); });
+   const qc=$("#qcheck"); if(qc) qc.hidden=true;
+   const pickedT=picked.map(k=>q.o[k]).join("; ");
+-  $("#fb").innerHTML = `<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${ok?"":whyBlock("qwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="qmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`;
++  $("#fb").innerHTML = `<div class="fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct: "+esc(ansText(q))+".":"Not quite."}</b>${ok?"":breakdown(q,picked)}<div class="whyof"><span class="lbl3">${ok?"Why that's right":"Why"}${ok?"":" (the answer: "+esc(ansText(q))+")"}</span>${esc(q.e)}</div>${othersBlock(q,ok?[]:picked)}${ok?"":whyBlock("qwhy")}<div class="ai-only" style="margin-top:6px"><button class="linkbtn" id="qmore" type="button">Still confused? Ask Claude to explain step by step</button></div></div>`; fbShow($("#fb"));
+   if(!ok) wireWhy("qwhy",q,picked,Q.z.name+": "+Q.z.topic);
+   QUIZ_CTX={q:q.q,opts:q.o,answer:ansText(q),picked:pickedT,e:q.e,lec:Q.z.name+": "+Q.z.topic};
+   $("#qmore").onclick=()=>openChat("In the "+Q.z.name+" quiz: \""+q.q+"\" I picked \""+pickedT+"\" and the answer is \""+ansText(q)+"\". Can you explain step by step why?",true);
+@@ -5391,7 +5392,7 @@
+     <div class="score">${score} / ${total}</div><p>${msg}</p>
+     <p class="muted">${score/total>=0.8?`Spaced review: this quiz comes back in <b>${Q.sched} day${Q.sched>1?"s":""}</b>.`:`Under 80%, so it comes back <b>tomorrow</b>. Meanwhile, drill the questions you missed.`}</p>
+     <div class="actions"><button class="btn" id="retry">Try again (new order)</button></div>
+-    ${missed.length?`<div class="review"><b>Questions to review</b>${missed.map(({q,picked})=>`<div class="r"><b>${esc(q.q)}</b>${breakdown(q,picked)}<span class="muted">Why: </span>${esc(q.e)}</div>`).join("")}</div>`:""}
++    ${missed.length?`<div class="review"><b>Questions to review</b>${missed.map(({q,picked})=>`<div class="r"><b>${esc(q.q)}</b>${breakdown(q,picked)}<span class="muted">Why: </span>${esc(q.e)}${othersBlock(q,picked)}</div>`).join("")}</div>`:""}
+   </div>`;
+   renderQuizChips();
+   $("#retry").onclick=startQuiz;
+@@ -5546,6 +5547,17 @@
+ "cs2605|L211|5":"rwxr-xr--: each digit is r=4 + w=2 + x=1, so 7 = rwx (owner), 5 = r-x (group) and 4 = r-- (others).",
+ });
+ Object.assign(EXPL2,{
++"cs2601|Q102|1":"Read each number as \"how many of this class per one of the other\". 1 at A means each B has exactly one A; 2 at A and 3 at C mean each A has three C and each C has two A; {xor} means an A links to C or to B, never both. \"One C is associated with exactly one B\" is false: 1..* at B means at least one B per C, not exactly one.",
++"cs2601|Q102|3":"B and C inherit A's association, so each B or C has exactly 2 D, and a D can link to many of them. \"There are no direct instances of A\" is false because A isn't marked abstract. (The answer sheet's list also includes that option, but its highlighted answers are only the two about B and C; check with your lecturer.)",
++"cs2601|Q102|4":"Many-to-many both ways: a flat can have many tenants and a tenant many flats, each with its own contract. But an association class allows only one link (one contract) per flat–tenant pair, so the same tenant can't rent the same flat twice.",
++"cs2601|Q102|8":"1 next to Waiter (one waiter per order), * next to Order (many orders per waiter). Putting 1..* next to Order would force every waiter to have at least one order.",
++"cs2601|Q103|3":"Check each lifeline top to bottom. A: a<b<e; B: a<d<f; C: b<e<f<g; D: c<d<g<h; E: c<h. A trace is valid if it keeps every one of these orders. a b c d e f h g puts h before g, and a b d c e f g h puts d before c, so both are invalid.",
++"cs2601|Q125|1":"entry runs when the state is entered, exit when it's left, do runs while the object is in the state, and event/activity is an internal transition that runs when the event occurs. signal, continue and stop aren't activity labels in UML.",
++"cs2601|Q125|3":"6 → (e1) 8 → (e3) 3 → (e6) 6 → (e8, deep history) 3.5 → (e5, C completes, exit C) 2.5 → (e4, B's internal e4/x=x*2) 5. The official solution is 5.",
++"cs2601|Q125|4":"The two true statements are \"In the beginning, state B is active\" and the e1-then-e5 one: e5 goes to shallow H, which restores C, and C restarts at D. After e3, H* (deep) would restore E, not D, and C and F are in the same region so they can't both be active.",
++"cs2601|Q122|11":"Either {xor} on the two associations, or an abstract Staff superclass with Professor and Assistant. The version where Staff isn't abstract is wrong, because a plain Staff member could then give talks.",
++"cs2601|Q123|7":"Read each lifeline top to bottom. A: a, b, e. B: a, d, f. C: b, e, f, g. D: c, d, g, h. Combined: a<b<e<f<g<h, a<d<f and c<d. So d may swap with e (a b c e d f g h) and c may come first (c a d b e f g h), but h can't come before g and d can't come before c.",
++"cs2601|Q124|6":"e5 goes to shallow H: it restores C (A's last substate) and C restarts at its initial state D. e3 goes to H*, which would restore E, so the statement saying e3 leads to D is wrong.",
+ "cs2601|L101|1":"\"Who needs the system's support for their everyday work?\" points straight at the people or systems who USE it, which is exactly what an actor is. Questions about implementation, hardware or architecture never find actors.",
+ "cs2601|L102|2":"No: an association class allows only one link per flat–tenant pair, so there can be only one Leasing Contract object between the same tenant and the same flat.",
+ "cs2601|L102|4":"Yes: a subclass inherits its parent's attributes, operations AND associations, so Dog is associated with Vet through Animal.",
+@@ -5684,6 +5696,27 @@
+ "cs2603|Q9|9":"O(n + m): O(m) to build the LPS table plus O(n) to scan the text, because i never moves backwards.",
+ });
+ 
++const WHYNOT={}, LABADD={};
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
++//
+ const EXPL_FIX={
+ "cs2603|1|7":"Square each k and add: 1² + 2² + 3² + 4² = 1 + 4 + 9 + 16 = 30. 10 is 1+2+3+4 (forgot to square); 16 is only the last term (4²); 100 is (1+2+3+4)², squaring the sum instead of summing the squares.",
+ "cs2603|2|10":"algA adds only even numbers up to n: 2 + 4 + 6 + 8 + 10 = 30. 55 is the sum of ALL numbers 1..10; 25 is the sum of the odd numbers; 20 stops too early.",
+@@ -5802,6 +5835,8 @@
+   const all=Object.values(MODS);
+   all.forEach(m=>m.quizzes.forEach(z=>z.qs.forEach((q,i)=>{ const k=m.id+"|"+z.n+"|"+i; if(EXPL_FIX[k]) q.e=EXPL_FIX[k]; })));
+   all.forEach(m=>{ m.quizzes.forEach(z=>z.qs.forEach((q,i)=>{ const k=m.id+"|Q"+z.n+"|"+i; if(EXPL2[k]) q.e=EXPL2[k]; })); m.lessons.forEach(L=>L.secs.forEach((x,i)=>{ const k=m.id+"|L"+L.n+"|"+i; if(EXPL2[k]) x.c.e=EXPL2[k]; })); });
++  all.forEach(m=>{ m.quizzes.forEach(z=>z.qs.forEach((q,i)=>{ const w=WHYNOT[m.id+"|Q"+z.n+"|"+i]; if(w) q.wn=w; })); m.lessons.forEach(L=>L.secs.forEach((x,i)=>{ const w=WHYNOT[m.id+"|L"+L.n+"|"+i]; if(w&&x.c) x.c.wn=w; })); });
++  all.forEach(m=>(m.labs||[]).forEach(l=>(l.qs||[]).forEach(q=>{ const a=LABADD[q.id]; if(!a||q._x) return; const pre=[],post=[],mid={}; a.forEach(([p,h])=>{ if(p==="-1") pre.push(h); else if(p==="end") post.push(h); else (mid[p]=mid[p]||[]).push(h); }); const out=[...pre]; q.steps.forEach((st,i)=>{ out.push(st); (mid[i]||[]).forEach(h=>out.push(h)); }); out.push(...post); q.steps=out; q._x=1; })));
+   const mock=MODS.cs2601.quizzes.find(z=>z.n===120);
+   MODS.cs2601.quizzes.forEach(z=>z.qs.forEach(q=>{
+     const m1=/^Same as mock Q(\d+)\./.exec(q.e||""); if(m1&&mock){ const src=mock.qs.find(x=>x.q.startsWith("Q"+m1[1]+":")); if(src) q.e=src.e; }
+@@ -5812,9 +5847,15 @@
+ /* ---------- why was I wrong ---------- */
+ let WHYC={}; try{ WHYC=JSON.parse(localStorage.getItem(KEY+"-why")||"{}"); }catch(e){ WHYC={}; }
+ const saveWhy=()=>{ try{ const ks=Object.keys(WHYC); if(ks.length>150) ks.slice(0,ks.length-150).forEach(k=>delete WHYC[k]); localStorage.setItem(KEY+"-why",JSON.stringify(WHYC)); }catch(e){} };
++const fbShow=el=>requestAnimationFrame(()=>{ try{ if(!el) return; const sc=el.closest(".lp-left")||document.scrollingElement; const r=el.getBoundingClientRect(), cr=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect(); if(r.bottom>cr.bottom){ const d=Math.min(r.bottom-cr.bottom+12, r.top-cr.top-60); if(d>0) sc.scrollBy({top:d,behavior:"smooth"}); } }catch(e){} });
++function othersBlock(q,skip){
++  const wn=q.wn; if(!wn) return ""; const want=wantOf(q); skip=skip||[];
++  const rows=q.o.map((o,j)=>(!want.includes(j)&&!skip.includes(j)&&wn[j])?`<li><b>✗ ${esc(o)}</b> <span class="wnr">${esc(wn[j])}</span></li>`:"").join("");
++  return rows?`<div class="whynot"><span class="lbl3">${skip.length?"Why the other wrong options are wrong":"Why the other options are wrong"}</span><ul>${rows}</ul></div>`:"";
++}
+ function breakdown(q,picked){
+   const want=wantOf(q), rows=[];
+-  picked.forEach(k=>{ if(!want.includes(k)) rows.push(`<li class="bd-no"><b>✗ You picked:</b> ${esc(q.o[k])} <span class="muted">(not correct)</span></li>`); });
++  picked.forEach(k=>{ if(!want.includes(k)) rows.push(`<li class="bd-no"><b>✗ You picked:</b> ${esc(q.o[k])}${q.wn&&q.wn[k]?`<div class="bdwhy"><b>Why it's wrong:</b> ${esc(q.wn[k])}</div>`:` <span class="muted">(not correct)</span>`}</li>`); });
+   want.forEach(k=>{ if(!picked.includes(k)) rows.push(`<li class="bd-miss"><b>○ You missed:</b> ${esc(q.o[k])} <span class="muted">(this one IS correct)</span></li>`); });
+   picked.forEach(k=>{ if(want.includes(k)) rows.push(`<li class="bd-ok"><b>✓ Right:</b> ${esc(q.o[k])}</li>`); });
+   return `<ul class="bd">${rows.join("")}</ul>`;
