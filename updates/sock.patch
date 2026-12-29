@@ -1,0 +1,25 @@
+--- a/index.html
++++ b/index.html
+@@ -1842,17 +1842,18 @@
+ 
+ /* L1 s4: sockets */
+ LVIS[P+"201|3"]=()=>{ let s="";
+-  const host=(x,title,ip,port,role)=>{ let r=box(x,10,200,250,"",{k:"plain",r:12})+t(x+100,28,title,{w:700,size:13.5});
++  const host=(x,title,ip,port,role,send)=>{ let r=box(x,10,200,250,"",{k:"plain",r:12})+t(x+100,28,title,{w:700,size:13.5});
+     r+=box(x+20,44,160,40,role,{k:"ac"});
+     r+=`<rect x="${x+70}" y="96" width="60" height="34" rx="3" class="bx hl"/>`+t(x+100,113,"socket",{w:600,size:12});
+-    r+=box(x+20,142,160,62,"Transport → Network\n→ Link → Physical\n(controlled by the OS)",{size:11.5,lh:15,w:500});
++    r+=box(x+20,142,160,62,send?"Transport → Network\n→ Link → Physical\n(controlled by the OS)":"Physical → Link\n→ Network → Transport\n(controlled by the OS)",{size:11.5,lh:15,w:500});
++    r+=send?ar(x+100,86,x+100,95,{k:"ac"})+ar(x+100,131,x+100,141,{k:"ac"}):ar(x+100,141,x+100,131,{k:"ac"})+ar(x+100,95,x+100,86,{k:"ac"});
++    r+=t(send?x+160:x+40,113,send?"sends ↓":"receives ↑",{c:"m",size:11});
+     r+=t(x+100,228,"IP "+ip,{size:12,w:600})+t(x+100,245,"port "+port,{size:12,c:"acc",w:700});
+     return r; };
+-  s+=host(10,"Host A","10.0.2.5","37532","Client process")+host(430,"Host B","10.0.2.254","80 (HTTP)","Server process");
++  s+=host(10,"Host A","10.0.2.5","37532","Client process",true)+host(430,"Host B","10.0.2.254","80 (HTTP)","Server process",false);
+   s+=`<ellipse cx="320" cy="172" rx="88" ry="40" class="bx"/>`+t(320,172,"the Internet",{c:"m",w:600});
+   s+=ar(190,172,232,172,{k:"ac"})+ar(408,172,450,172,{k:"ac"});
+   s+=ar(190,64,450,64,{k:"ac",dash:true,l:"messages (what the app sees)",dy:-12});
+-  s+=ar(100,88,100,95,{k:"ac"})+ar(520,130,520,137,{k:"ac"});
+   return fig("A socket is a door",svg(640,270,s,"Processes talking through sockets"),"The app developer controls everything above the door; the OS controls everything below it. A process is found by <b>IP address + port number</b>: the IP finds the host, the port finds the process on it."); };
+ 
+ /* L1 s5: TCP vs UDP services */
