@@ -1,0 +1,10 @@
+--- a/index.html
++++ b/index.html
+@@ -5754,6 +5754,7 @@
+ //
+ //
+ //
++/*FIX01*/Object.assign(WHYNOT,{"cs2605|Q210|1": ["10.0.2.5 is the client (Ubuntu#1).", "", "10.0.2.254 is the FreeBSD router's interface on the client's subnet.", "10.0.3.1 is the NAT router on the server's subnet (the way out to the Internet), not the server."], "cs2605|Q211|4": ["10.0.2.5 is the client sending the probes.", "", "10.0.3.4 is the destination server on the far subnet.", "10.0.2.1 is the NAT router that connects the client's subnet to the Internet, not the FreeBSD router the probes cross first (10.0.2.254)."]});
+ const EXPL_FIX={
+ "cs2603|1|7":"Square each k and add: 1² + 2² + 3² + 4² = 1 + 4 + 9 + 16 = 30. 10 is 1+2+3+4 (forgot to square); 16 is only the last term (4²); 100 is (1+2+3+4)², squaring the sum instead of summing the squares.",
+ "cs2603|2|10":"algA adds only even numbers up to n: 2 + 4 + 6 + 8 + 10 = 30. 55 is the sum of ALL numbers 1..10; 25 is the sum of the odd numbers; 20 stops too early.",
