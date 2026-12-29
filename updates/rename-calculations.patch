@@ -1,0 +1,5 @@
+--- a/index.html
++++ b/index.html
+@@ -3164 +3164 @@
+-{ id:"n-calc", name:"Drills", topic:"Calculations & traces", qs:[
++{ id:"n-calc", name:"Calculations", topic:"Networks calculations & traces (all lectures)", qs:[
