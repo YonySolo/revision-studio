@@ -1,0 +1,27 @@
+--- a/index.html
++++ b/index.html
+@@ -2859,7 +2859,7 @@
+       <div id="explainOut"></div>
+       <div id="qsArea" ${wrote?"":"hidden"}>
+       <div class="qhead"><span class="lbl2">Step 3 · Questions on this section (${1+extra.length})</span>
+-        <p class="muted" style="font-size:13.5px;margin:2px 0 8px">Answer without looking. ${extra.length?"The first one unlocks the section; the rest come from your "+esc(L.name)+" quiz.":"Get it right to tick off the section."} </p>
++        <p class="muted" style="font-size:13.5px;margin:2px 0 8px">Answer without looking. ${extra.length?"The first one unlocks the section; the rest test the same ideas in different ways.":"Get it right to tick off the section."} </p>
+       </div>
+       <div class="check qcard" data-qi="0"><p class="qtext"><span class="qn">Q1.</span> ${esc(s.c.q)}</p>
+         <div class="opts">${s.c.o.map((o,k)=>`<button class="opt" data-c="${k}"><span class="k">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+@@ -3025,6 +3025,7 @@
+         if(best>=0) per[best].push({q,qi,sc:bs}); });
+       per.forEach((a,k)=>{ a.sort((x,y)=>y.sc-x.sc); per[k]=a.slice(0,3).sort((x,y)=>x.qi-y.qi).map(x=>({...x.q,_z:z,_i:x.qi})); });
+     }
++    per.forEach((a,k)=>{ const add=((typeof SECADD!=="undefined"&&SECADD[M().id])||{})[L.n+"|"+k]; if(add) per[k]=a.concat(add); });
+     SECQ_CACHE[ck]=per;
+   }
+   return SECQ_CACHE[ck][i]||[];
+@@ -5505,6 +5506,7 @@
+ 
+ /* ---------- fuller explanations (why each wrong option is wrong) ---------- */
+ const EXPL2={};
++const SECADD={cs2603:{},cs2601:{},cs2605:{}};
+ Object.assign(EXPL2,{
+ "cs2605|L201|0":"The IETF (Internet Engineering Task Force) develops the Internet standards and publishes them as RFCs (Requests for Comments).",
+ "cs2605|L201|3":"Messages: processes on different hosts communicate by sending and receiving messages through their sockets.",
